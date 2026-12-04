@@ -1,4 +1,3 @@
--- z
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1696,6 +1695,387 @@ end
 
 
 
+function Tab:clone(options)
+	options = options or {}
+	local side = options.side
+	if side == nil then side = options.Side end
+	if side == "right" or side == 2 then side = 2 else side = 1 end
+	local height = math.clamp(math.floor(tonumber(options.height or options.Height) or 208), 90, 560)
+	local name = options.name or options.Name or "Clone"
+	local fov = math.clamp(tonumber(options.fov) or 45, 10, 100)
+	local previewSection = self:Section({ Name = name, Icon = options.icon or options.Icon or "user", Side = side })
+	local item = previewSection:_item(height, "clone", nil, false)
+	local stage = new("Frame", {
+		Name = "CharacterPreview", Size = Dim2(1, 0, 1, 0), Bg = "Background",
+		BackgroundTransparency = 0.3, Radius = Metrics.CardRadius, ClipsDescendants = true, ZIndex = 3,
+	}, item.Frame)
+	local outline = Instance.new("UIStroke")
+	outline.Thickness, outline.Transparency = 1, 0.72
+	bind(outline, "Color", "Outline")
+	outline.Parent = stage
+	local viewport = new("ViewportFrame", {
+		Name = "CharacterViewport", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1,
+		Ambient = RGB(148, 148, 160), LightColor = Color3.new(1, 1, 1),
+		LightDirection = Vector3.new(-0.35, -1, -0.55), Active = true, ZIndex = 4,
+	}, stage)
+	local world = Instance.new("WorldModel")
+	world.Name = "CharacterWorld"
+	world.Parent = viewport
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = fov
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+
+	local resetButton
+	if options.reset ~= false then
+		resetButton = new("TextButton", {
+			Name = "ResetPreview", AnchorPoint = Vec2(1, 0), Position = UDim2.new(1, -7, 0, 7),
+			Size = Offset(24, 24), Text = "R", TextSize = 12,
+			Fg = "InactiveText", Bg = "Element", BackgroundTransparency = 0.15, Radius = Metrics.SmallRadius, ZIndex = 6,
+		}, stage)
+	end
+
+	local preview = {
+		Section = previewSection, Item = item, Frame = stage, Viewport = viewport, World = world,
+		Camera = camera, Model = nil, Root = nil, Parts = {}, Yaw = tonumber(options.yaw) or 18,
+		Pitch = math.clamp(tonumber(options.pitch) or -6, -80, 80),
+		Zoom = math.clamp(tonumber(options.zoom) or 1, 0.35, 4),
+		Spin = tonumber(options.spin) or 24, Sensitivity = tonumber(options.sens) or 0.5,
+		RotateEnabled = options.rotate ~= false, Active = false,
+	}
+	local player = Players.LocalPlayer
+	local targetRootCFrame = CFrame.new()
+	local boundsSize = Vector3.new(4, 6, 4)
+	local boundsCenterY = 0
+	local pendingAt = os.clock() + math.max(tonumber(options.delay) or 0.45, 0)
+	local warmTime = math.max(tonumber(options.warm) or 1.1, 0.05)
+	local warmElapsed = 0
+	local renderCallbacks = {}
+	local connections = {}
+	local destroyed = false
+	local dragging, dragInput, lastPoint = false, nil, nil
+	local priorScrollEnabled = true
+
+	local renderJob
+	local function disconnectAll()
+		for _, connection in connections do connection:Disconnect() end
+		table.clear(connections)
+	end
+
+	local function updateCamera()
+		local aspect = math.max(viewport.AbsoluteSize.X / math.max(viewport.AbsoluteSize.Y, 1), 0.05)
+		local tangent = math.tan(math.rad(camera.FieldOfView * 0.5))
+		local halfHeight = math.max(boundsSize.Y * 0.5, 0.5)
+		local halfWidth = math.max(math.sqrt(boundsSize.X * boundsSize.X + boundsSize.Z * boundsSize.Z) * 0.5, 0.5)
+		local distance = math.max(halfHeight / tangent, halfWidth / (tangent * aspect)) * 1.15 * preview.Zoom
+		local rotation = CFrame.fromEulerAnglesYXZ(math.rad(preview.Pitch), math.rad(preview.Yaw), 0)
+		camera.CFrame = CFrame.new(0, 0, 0) * rotation * CFrame.new(0, 0, distance)
+	end
+
+	local function clearModel()
+		if preview.Model then preview.Model:Destroy() end
+		preview.Model, preview.Root = nil, nil
+		table.clear(preview.Parts)
+	end
+
+	local function makeModel()
+		if destroyed then return end
+		local character = player and player.Character
+		if not character or not character.Parent then return end
+		local sourceRoot = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
+			or character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+			or character:FindFirstChildWhichIsA("BasePart")
+		if not sourceRoot then return end
+
+		local changedArchivable = {}
+		for _, descendant in character:GetDescendants() do
+			if not descendant.Archivable then
+				table.insert(changedArchivable, descendant)
+				pcall(function() descendant.Archivable = true end)
+			end
+		end
+		local wasArchivable = character.Archivable
+		pcall(function() character.Archivable = true end)
+		local ok, model = pcall(function() return character:Clone() end)
+		pcall(function() character.Archivable = wasArchivable end)
+		for _, descendant in changedArchivable do
+			pcall(function() descendant.Archivable = false end)
+		end
+		if not ok or not model then return end
+
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				descendant.Anchored = true
+				descendant.CanCollide = false
+				descendant.Massless = true
+				descendant.CastShadow = false
+				descendant.LocalTransparencyModifier = 0
+			elseif descendant:IsA("Humanoid") then
+				local animator = descendant:FindFirstChildOfClass("Animator")
+				if animator then animator:Destroy() end
+				pcall(function()
+					descendant.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+					descendant.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+					descendant.NameDisplayDistance = 0
+					descendant.HealthDisplayDistance = 0
+					descendant.AutoRotate = false
+					descendant.RequiresNeck = false
+					descendant.EvaluateStateMachine = false
+				end)
+			elseif descendant:IsA("LuaSourceContainer") or descendant:IsA("Sound")
+				or descendant:IsA("BodyMover") or descendant:IsA("Camera")
+				or descendant:IsA("Fire") or descendant:IsA("Smoke") then
+				descendant:Destroy()
+			end
+		end
+
+		local sourceParts, cloneParts = {}, {}
+		for _, descendant in character:GetDescendants() do
+			if descendant:IsA("BasePart") then table.insert(sourceParts, descendant) end
+		end
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("BasePart") then table.insert(cloneParts, descendant) end
+		end
+		local pairs = {}
+		local used = {}
+		for index, sourcePart in sourceParts do
+			local copy = cloneParts[index]
+			if not copy or copy.Name ~= sourcePart.Name or copy.ClassName ~= sourcePart.ClassName or used[copy] then
+				copy = nil
+				for _, candidate in cloneParts do
+					if not used[candidate] and candidate.Name == sourcePart.Name and candidate.ClassName == sourcePart.ClassName then
+						copy = candidate
+						break
+					end
+				end
+			end
+			if copy then
+				used[copy] = true
+				table.insert(pairs, { Source = sourcePart, Copy = copy })
+			end
+		end
+		local cloneRoot
+		for _, pair in pairs do
+			if pair.Source == sourceRoot then cloneRoot = pair.Copy; break end
+		end
+		if #pairs == 0 or not cloneRoot then model:Destroy(); return end
+
+		model.Name = "CharacterPreviewModel"
+		model.Parent = world
+		local okBounds, boxCFrame, boxSize = pcall(function() return model:GetBoundingBox() end)
+		if okBounds and typeof(boxSize) == "Vector3" and boxSize.Y > 0 then
+			boundsSize = boxSize
+			boundsCenterY = boxCFrame.Position.Y
+		end
+		targetRootCFrame = CFrame.new(0, -boundsCenterY, 0)
+		local recenter = targetRootCFrame * cloneRoot.CFrame:Inverse()
+		model:PivotTo(recenter * model:GetPivot())
+		preview.Model, preview.Root, preview.Parts = model, sourceRoot, pairs
+		warmElapsed = 0
+		viewport.ImageTransparency = 1
+		updateCamera()
+		if type(options.callback) == "function" then task.spawn(options.callback, model, preview) end
+	end
+
+	function preview:set(yaw, pitch)
+		if tonumber(yaw) then preview.Yaw = tonumber(yaw) % 360 end
+		if tonumber(pitch) then preview.Pitch = math.clamp(tonumber(pitch), -80, 80) end
+		updateCamera()
+	end
+	function preview:get()
+		return preview.Yaw, preview.Pitch, preview.Zoom
+	end
+	function preview:setzoom(zoom)
+		preview.Zoom = math.clamp(tonumber(zoom) or 1, 0.35, 4)
+		updateCamera()
+	end
+	function preview:setspin(spin) preview.Spin = tonumber(spin) or 0 end
+	function preview:setfov(value)
+		camera.FieldOfView = math.clamp(tonumber(value) or 45, 10, 100)
+		updateCamera()
+	end
+	function preview:reset()
+		preview.Yaw = tonumber(options.yaw) or 18
+		preview.Pitch = math.clamp(tonumber(options.pitch) or -6, -80, 80)
+		preview.Zoom = math.clamp(tonumber(options.zoom) or 1, 0.35, 4)
+		camera.FieldOfView = fov
+		updateCamera()
+		self:refresh()
+	end
+	function preview:refresh()
+		clearModel()
+		pendingAt = os.clock() + math.max(tonumber(options.delay) or 0.45, 0)
+	end
+	function preview:redraw()
+		viewport.CurrentCamera = camera
+		camera.Parent = viewport
+	end
+	function preview:onrender(callback)
+		if type(callback) ~= "function" then return function() end end
+		table.insert(renderCallbacks, callback)
+		return function()
+			local index = table.find(renderCallbacks, callback)
+			if index then table.remove(renderCallbacks, index) end
+		end
+	end
+	local function projectPoint(position)
+		local size, absolute = viewport.AbsoluteSize, viewport.AbsolutePosition
+		if size.X < 1 or size.Y < 1 then return Vec2(0, 0), false, -1 end
+		local localPoint = camera.CFrame:PointToObjectSpace(position)
+		local depth = -localPoint.Z
+		if depth <= 0.05 then return Vec2(0, 0), false, depth end
+		local tangent = math.tan(math.rad(camera.FieldOfView * 0.5))
+		local aspect = size.X / size.Y
+		local x = size.X * (0.5 + localPoint.X / (depth * tangent * aspect) * 0.5)
+		local y = size.Y * (0.5 - localPoint.Y / (depth * tangent) * 0.5)
+		return Vec2(absolute.X + x, absolute.Y + y),
+			x >= 0 and y >= 0 and x <= size.X and y <= size.Y, depth
+	end
+	function preview:project(position)
+		if typeof(position) ~= "Vector3" then return Vec2(0, 0), false end
+		local point, visible = projectPoint(position)
+		return point, visible
+	end
+	function preview:rect(target)
+		target = target or preview.Model
+		if not target or not target.Parent then return nil end
+		local parts = {}
+		if target:IsA("BasePart") then
+			parts[1] = target
+		else
+			for _, descendant in target:GetDescendants() do
+				if descendant:IsA("BasePart") and descendant.Transparency < 1 then table.insert(parts, descendant) end
+			end
+		end
+		local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+		local visible = false
+		for _, part in parts do
+			local half = part.Size * 0.5
+			for sx = -1, 1, 2 do
+				for sy = -1, 1, 2 do
+					for sz = -1, 1, 2 do
+						local worldPoint = part.CFrame:PointToWorldSpace(Vector3.new(half.X * sx, half.Y * sy, half.Z * sz))
+						local point, onScreen, depth = projectPoint(worldPoint)
+						if depth > 0.05 then
+							local x, y = point.X - viewport.AbsolutePosition.X, point.Y - viewport.AbsolutePosition.Y
+							minX, minY = math.min(minX, x), math.min(minY, y)
+							maxX, maxY = math.max(maxX, x), math.max(maxY, y)
+							visible = visible or onScreen
+						end
+					end
+				end
+			end
+		end
+		if not visible or maxX <= minX or maxY <= minY then return nil end
+		local size = viewport.AbsoluteSize
+		minX, minY = math.clamp(minX, 0, size.X), math.clamp(minY, 0, size.Y)
+		maxX, maxY = math.clamp(maxX, 0, size.X), math.clamp(maxY, 0, size.Y)
+		if maxX <= minX or maxY <= minY then return nil end
+		return viewport.AbsolutePosition.X + minX, viewport.AbsolutePosition.Y + minY, maxX - minX, maxY - minY
+	end
+	function preview:onscreen()
+		return viewport.AbsolutePosition, viewport.AbsoluteSize, preview.Active
+	end
+	function preview:destroy()
+		if destroyed then return end
+		destroyed = true
+		dragging = false
+		disconnectAll()
+		Jobs[renderJob] = nil
+		clearModel()
+		if stage.Parent then stage:Destroy() end
+	end
+
+	local function stopDragging()
+		if not dragging then return end
+		dragging, dragInput, lastPoint = false, nil, nil
+		previewSection.Column.Scroll.ScrollingEnabled = priorScrollEnabled
+	end
+	table.insert(connections, viewport.InputBegan:Connect(function(input)
+		if not preview.RotateEnabled or not isClick(input) then return end
+		dragging, dragInput = true, input.UserInputType == Enum.UserInputType.Touch and input or nil
+		lastPoint = Vec2(input.Position.X, input.Position.Y)
+		priorScrollEnabled = previewSection.Column.Scroll.ScrollingEnabled
+		previewSection.Column.Scroll.ScrollingEnabled = false
+	end))
+	table.insert(connections, UserInputService.InputChanged:Connect(function(input)
+		if not dragging then return end
+		local point
+		if dragInput then
+			if input ~= dragInput then return end
+			point = Vec2(input.Position.X, input.Position.Y)
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement
+			and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+			point = Vec2(input.Position.X, input.Position.Y)
+		else
+			return
+		end
+		if lastPoint then
+			local delta = point - lastPoint
+			preview.Yaw = (preview.Yaw - delta.X * preview.Sensitivity) % 360
+			preview.Pitch = math.clamp(preview.Pitch - delta.Y * preview.Sensitivity, -80, 80)
+			updateCamera()
+		end
+		lastPoint = point
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or (dragInput and input == dragInput) or input.UserInputType == Enum.UserInputType.Touch then
+			stopDragging()
+		end
+	end))
+	table.insert(connections, viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateCamera))
+	if resetButton then resetButton.Activated:Connect(function() preview:reset() end) end
+	table.insert(connections, player.CharacterAdded:Connect(function()
+		pendingAt = os.clock() + math.max(tonumber(options.delay) or 0.45, 0)
+		clearModel()
+	end))
+	table.insert(connections, player.CharacterRemoving:Connect(function(character)
+		if preview.Root and character == preview.Root.Parent then clearModel() end
+	end))
+	table.insert(connections, viewport.Destroying:Connect(function()
+		if not destroyed then
+			destroyed = true
+			disconnectAll()
+			Jobs[renderJob] = nil
+			clearModel()
+		end
+	end))
+
+	renderJob = function(dt)
+		if destroyed then return end
+		preview.Active = self.Window.Visible and self.Window.CurrentTab == self and viewport.Visible
+		if not preview.Active then return end
+		if not preview.Model and os.clock() >= pendingAt then makeModel() end
+		if preview.Model and preview.Root and preview.Root.Parent then
+			local sourceRootCFrame = preview.Root.CFrame
+			local targetRoot = targetRootCFrame
+			for _, pair in preview.Parts do
+				if pair.Source.Parent and pair.Copy.Parent then
+					pair.Copy.CFrame = targetRoot * sourceRootCFrame:ToObjectSpace(pair.Source.CFrame)
+				end
+			end
+			warmElapsed += dt
+			viewport.ImageTransparency = 1 - math.clamp(warmElapsed / warmTime, 0, 1)
+			if preview.Spin ~= 0 then
+				preview.Yaw = (preview.Yaw + preview.Spin * dt) % 360
+				updateCamera()
+			end
+		end
+		for index = #renderCallbacks, 1, -1 do
+			if not pcall(renderCallbacks[index], preview, dt) then table.remove(renderCallbacks, index) end
+		end
+	end
+	preview.Window = self.Window
+	Jobs[renderJob] = true
+	table.insert(self.Window.Jobs, renderJob)
+	return preview
+end
+
+Tab.Clone = Tab.clone
+
+
+
 
 local function guiParent(screen)
 	local ok = false
@@ -2128,10 +2508,10 @@ function Window:_buildSeasonalDecorations()
 	self.ThemeNodes, self.ThemeLines = {}, {}
 	local themeNetwork = new("Frame", { Name = "ThemeNetwork", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 30 }, fx)
 	self.ThemeNetwork = themeNetwork
-	for index = 1, 9 do
+	for index = 1, 20 do
 		local dot = new("Frame", {
-			Name = "NetworkPoint", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(2, 2),
-			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.58, Radius = FULL, ZIndex = 31,
+			Name = "NetworkPoint", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(3, 3),
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.42, Radius = FULL, ZIndex = 31,
 		}, themeNetwork)
 		table.insert(self.ThemeNodes, {
 			Frame = dot, X = ((index * 37) % 89 + 5) / 100, Y = ((index * 53) % 87 + 6) / 100,
@@ -2215,36 +2595,43 @@ function Window:_updateSeasonalDecorations(name)
 	elseif not winter and self.WinterFader.Root.Visible then self.WinterFader:Hide(nil, "Smooth") end
 	if halloween and not self.HalloweenFader.Root.Visible then self.HalloweenFader:Show(nil, "Soft")
 	elseif not halloween and self.HalloweenFader.Root.Visible then self.HalloweenFader:Hide(nil, "Smooth") end
+	self:_updateThemeNetwork(0)
+	task.defer(function()
+		if self.Screen and self.Screen.Parent then self:_updateThemeNetwork(0) end
+	end)
+end
+
+function Window:_updateThemeNetwork(dt)
+	if not self.ThemeNetwork or not self.ThemeNetwork.Visible then return end
+	local size = self.ThemeNetwork.AbsoluteSize
+	local width, height = math.max(size.X, 1), math.max(size.Y, 1)
+	for _, node in self.ThemeNodes do
+		node.X += node.VX * dt
+		node.Y += node.VY * dt
+		if node.X < 0.025 or node.X > 0.975 then node.VX = -node.VX; node.X = math.clamp(node.X, 0.025, 0.975) end
+		if node.Y < 0.035 or node.Y > 0.965 then node.VY = -node.VY; node.Y = math.clamp(node.Y, 0.035, 0.965) end
+		node.Frame.Position = UDim2.fromScale(node.X, node.Y)
+	end
+	for _, edge in self.ThemeLines do
+		local a, b = self.ThemeNodes[edge.A], self.ThemeNodes[edge.B]
+		local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
+		local distance = math.sqrt(dx * dx + dy * dy)
+		if distance < 190 then
+			edge.Frame.Position = UDim2.fromOffset((a.X + b.X) * width / 2, (a.Y + b.Y) * height / 2)
+			edge.Frame.Size = Offset(distance, 1)
+			edge.Frame.Rotation = math.deg(math.atan2(dy, dx))
+			edge.Frame.BackgroundTransparency = 0.5 + 0.28 * (distance / 190)
+		else
+			edge.Frame.BackgroundTransparency = 1
+		end
+	end
 end
 
 function Window:_stepSeasonalDecorations(dt)
 	if not self.Visible or not self.SeasonFX or not self.SeasonFX.Visible then return end
 	self.SeasonClock += dt
 	local clock = self.SeasonClock
-	if self.ThemeNetwork and self.ThemeNetwork.Visible then
-		local size = self.ThemeNetwork.AbsoluteSize
-		local width, height = math.max(size.X, 1), math.max(size.Y, 1)
-		for _, node in self.ThemeNodes do
-			node.X += node.VX * dt
-			node.Y += node.VY * dt
-			if node.X < 0.04 or node.X > 0.96 then node.VX = -node.VX; node.X = math.clamp(node.X, 0.04, 0.96) end
-			if node.Y < 0.05 or node.Y > 0.95 then node.VY = -node.VY; node.Y = math.clamp(node.Y, 0.05, 0.95) end
-			node.Frame.Position = UDim2.fromScale(node.X, node.Y)
-		end
-		for _, edge in self.ThemeLines do
-			local a, b = self.ThemeNodes[edge.A], self.ThemeNodes[edge.B]
-			local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
-			local distance = math.sqrt(dx * dx + dy * dy)
-			if distance < 145 then
-				edge.Frame.Position = UDim2.fromOffset((a.X + b.X) * width / 2, (a.Y + b.Y) * height / 2)
-				edge.Frame.Size = Offset(distance, 1)
-				edge.Frame.Rotation = math.deg(math.atan2(dy, dx))
-				edge.Frame.BackgroundTransparency = 0.76 + 0.18 * (distance / 145)
-			else
-				edge.Frame.BackgroundTransparency = 1
-			end
-		end
-	end
+	self:_updateThemeNetwork(dt)
 	if self.ThemeName == "Winter" then
 		for _, snow in self.SeasonSnow do
 			local index = snow:GetAttribute("SnowIndex")
@@ -3045,6 +3432,12 @@ function Window:BuildSettings(tab)
 		autoloadName = value
 		storeAutoload()
 	end })
+
+	self.SettingsPreview = tab:clone({
+		name = "Preview Test", icon = "user", side = "right", height = 208,
+		fov = 45, zoom = 1, yaw = 18, pitch = -6, spin = 24,
+		rotate = true, reset = true, sens = 0.5, delay = 0.45, warm = 1.1,
+	})
 
 	local theming = tab:Section({ Name = "Theming", Icon = "cube", Side = 2 })
 		theming:Dropdown({ Name = "Theme", Options = ThemeOrder, Default = self.ThemeName, MaxRows = 3, NoSave = true, Callback = function(value) self:ApplyTheme(value) end })
