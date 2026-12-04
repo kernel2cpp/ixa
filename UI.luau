@@ -1,3 +1,4 @@
+-- z
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -2124,6 +2125,28 @@ function Window:_buildSeasonalDecorations()
 	local halloweenFx = new("Frame", { Name = "HalloweenLayer", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 31, Visible = false }, fx)
 	self.WinterFader, self.HalloweenFader = newFader(winterFx), newFader(halloweenFx)
 	self.SeasonSnow, self.SeasonLights, self.SeasonGhosts, self.GarlandSegments = {}, {}, {}, {}
+	self.ThemeNodes, self.ThemeLines = {}, {}
+	local themeNetwork = new("Frame", { Name = "ThemeNetwork", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 30 }, fx)
+	self.ThemeNetwork = themeNetwork
+	for index = 1, 9 do
+		local dot = new("Frame", {
+			Name = "NetworkPoint", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(2, 2),
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.58, Radius = FULL, ZIndex = 31,
+		}, themeNetwork)
+		table.insert(self.ThemeNodes, {
+			Frame = dot, X = ((index * 37) % 89 + 5) / 100, Y = ((index * 53) % 87 + 6) / 100,
+			VX = ((index % 3) - 1) * 0.012, VY = (((index + 1) % 3) - 1) * 0.01,
+		})
+	end
+	for first = 1, #self.ThemeNodes - 1 do
+		for second = first + 1, #self.ThemeNodes do
+			local line = new("Frame", {
+				Name = "NetworkLine", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(0, 1),
+				BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 30,
+			}, themeNetwork)
+			table.insert(self.ThemeLines, { Frame = line, A = first, B = second })
+		end
+	end
 	
 	local lightColors = { RGB(220, 60, 68), RGB(220, 165, 50), RGB(60, 190, 120), RGB(80, 150, 220), RGB(210, 100, 170) }
 	for i = 1, 12 do
@@ -2186,6 +2209,7 @@ function Window:_updateSeasonalDecorations(name)
 	if not fx then return end
 	fx.Visible = true
 	local winter, halloween = name == "Winter", name == "Halloween"
+	self.ThemeNetwork.Visible = name == "Obsidian" or name == "Halloween"
 	if self.Content then animate(self.Content, "BackgroundTransparency", 0, "Soft") end
 	if winter and not self.WinterFader.Root.Visible then self.WinterFader:Show(nil, "Soft")
 	elseif not winter and self.WinterFader.Root.Visible then self.WinterFader:Hide(nil, "Smooth") end
@@ -2197,6 +2221,30 @@ function Window:_stepSeasonalDecorations(dt)
 	if not self.Visible or not self.SeasonFX or not self.SeasonFX.Visible then return end
 	self.SeasonClock += dt
 	local clock = self.SeasonClock
+	if self.ThemeNetwork and self.ThemeNetwork.Visible then
+		local size = self.ThemeNetwork.AbsoluteSize
+		local width, height = math.max(size.X, 1), math.max(size.Y, 1)
+		for _, node in self.ThemeNodes do
+			node.X += node.VX * dt
+			node.Y += node.VY * dt
+			if node.X < 0.04 or node.X > 0.96 then node.VX = -node.VX; node.X = math.clamp(node.X, 0.04, 0.96) end
+			if node.Y < 0.05 or node.Y > 0.95 then node.VY = -node.VY; node.Y = math.clamp(node.Y, 0.05, 0.95) end
+			node.Frame.Position = UDim2.fromScale(node.X, node.Y)
+		end
+		for _, edge in self.ThemeLines do
+			local a, b = self.ThemeNodes[edge.A], self.ThemeNodes[edge.B]
+			local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
+			local distance = math.sqrt(dx * dx + dy * dy)
+			if distance < 145 then
+				edge.Frame.Position = UDim2.fromOffset((a.X + b.X) * width / 2, (a.Y + b.Y) * height / 2)
+				edge.Frame.Size = Offset(distance, 1)
+				edge.Frame.Rotation = math.deg(math.atan2(dy, dx))
+				edge.Frame.BackgroundTransparency = 0.76 + 0.18 * (distance / 145)
+			else
+				edge.Frame.BackgroundTransparency = 1
+			end
+		end
+	end
 	if self.ThemeName == "Winter" then
 		for _, snow in self.SeasonSnow do
 			local index = snow:GetAttribute("SnowIndex")
@@ -2795,6 +2843,16 @@ function Window:CloseSearch()
 	search.Fader:Hide()
 end
 
+function Window:_updateResponsiveScale()
+	if not self.Screen or not self.Holder then return end
+	local viewport = self.Screen.AbsoluteSize
+	if viewport.X <= 0 or viewport.Y <= 0 then return end
+	local margin = UserInputService.TouchEnabled and 24 or 16
+	local fit = math.min((viewport.X - margin) / self.Width, (viewport.Y - margin) / self.Height, 1)
+	self.ResponsiveScale = math.clamp(fit, 0.35, 1)
+	if not self.VisibilityTransition then self.Scale.Scale = self.ResponsiveScale end
+end
+
 function Window:SetVisible(visible)
 	if self.Visible == visible then return end
 	self.Visible = visible
@@ -2803,32 +2861,27 @@ function Window:SetVisible(visible)
 	self.VisibilityTransition = true
 	self:CloseFloating()
 	self.ModalButton.Visible = visible
-	if not self.Scale.Parent then
-		self.Scale.Scale = visible and 0.91 or 1
-		self.Scale.Parent = self.Holder
-	end
+	local baseScale = self.ResponsiveScale or 1
+	if not self.Scale.Parent then self.Scale.Parent = self.Holder end
 	local basePosition = self.PanelRestPosition or self.Holder.Position
 	local transitionOffset = Offset(0, 9)
 	local remaining = 2
 	local function finishTransition()
 		remaining -= 1
 		if remaining > 0 or generation ~= self.VisibilityGeneration then return end
-		if visible then
-			self.Scale.Parent = nil
-		else
-			self.Holder.Visible = false
-			self.Scale.Parent = nil
-		end
+		if not visible then self.Holder.Visible = false end
+		self.Scale.Scale = baseScale
 		self.VisibilityTransition = false
 	end
 	if visible then
 		if not self.Holder.Visible then snap(self.Holder, "Position", basePosition + transitionOffset) end
 		self.Holder.Visible = true
+		self.Scale.Scale = baseScale * 0.91
 		animate(self.Holder, "Position", basePosition, "Smooth", { Done = finishTransition })
-		animate(self.Scale, "Scale", 1, "Smooth", { Done = finishTransition })
+		animate(self.Scale, "Scale", baseScale, "Smooth", { Done = finishTransition })
 	else
 		animate(self.Holder, "Position", basePosition + transitionOffset, "Smooth", { Done = finishTransition })
-		animate(self.Scale, "Scale", 0.94, "Smooth", { Done = finishTransition })
+		animate(self.Scale, "Scale", baseScale * 0.94, "Smooth", { Done = finishTransition })
 	end
 end
 
@@ -3007,7 +3060,7 @@ function Window:BuildSettings(tab)
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
 		menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Watermark] = value; self:SetOverlayVisible(self.Watermark, value) end })
-		menu:Toggle({ Name = "Hotkey List", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Hotkeys] = value; self:SetOverlayVisible(self.Hotkeys, value) end })
+		menu:Toggle({ Name = "Hotkey List", Default = false, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Hotkeys] = value; self:SetOverlayVisible(self.Hotkeys, value) end })
 	menu:Dropdown({ Name = "Font", Options = FontOrder, Default = "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
 	menu:Dropdown({ Name = "Text Weight", Options = WeightOrder, Default = BodyWeight.Name, NoSave = true, Callback = function(value) self:SetTextWeight(value) end })
 
@@ -3024,6 +3077,10 @@ function Window:_buildWatermark(options)
 		Name = "IxaWatermark", AnchorPoint = Vec2(1, 0), Position = UDim2.new(1, -8, 0, 8),
 		Size = Offset(0, 50), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Active = true, ZIndex = 900,
 	}, self.Screen)
+	local watermarkScale = Instance.new("UIScale")
+	watermarkScale.Scale = UserInputService.TouchEnabled and 0.78 or 1
+	watermarkScale.Parent = frame
+	self.WatermarkScale = watermarkScale
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -3076,6 +3133,10 @@ function Window:_buildWatermark(options)
 	end
 
 	local brandCard, brandBody = makeCard("BrandCard", 1, 13, 8)
+	local brandButton = new("TextButton", {
+		Name = "ToggleMenu", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 910,
+	}, brandCard)
+	brandButton.Activated:Connect(function() self:Toggle() end)
 	makeIxaMark(brandBody, 16, { ZIndex = 906 }).LayoutOrder = 1
 	local title = new("TextLabel", {
 		Name = "Brand", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
@@ -3295,7 +3356,7 @@ function Blossom.new(options)
 		Name = "Window", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(win.Width, win.Height), ZIndex = 10,
 	}, screen)
 	win.Holder = holder
-	win.Scale = new("UIScale", { Scale = 0.9 })
+	win.Scale = new("UIScale", { Scale = 1, Parent = holder })
 	local root = new("Frame", { Bg = "Background", Active = true, Size = Dim2(1, 0, 1, 0), Radius = Metrics.WindowRadius, Border = "Outline" }, holder)
 	addShadow(root, "Large")
 	win.Root = root
@@ -3338,8 +3399,12 @@ function Blossom.new(options)
 	win:_buildSeasonalDecorations()
 	if options.Resizable ~= false then win:_buildResize() end
 	win:_placeOverlays()
+	win:_updateResponsiveScale()
 	win.WatermarkLayout()
-	table.insert(win.Connections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() win:_placeOverlays() end))
+	table.insert(win.Connections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		win:_placeOverlays()
+		win:_updateResponsiveScale()
+	end))
 
 	win:_makeDraggable(root, holder, function(point) return not win:_overControl(point) end)
 
@@ -3459,7 +3524,6 @@ function Blossom.new(options)
 		if win.Screen.Parent == nil then return end
 		win:SetVisible(true)
 		win:SetOverlayVisible(win.Watermark, true)
-		win:SetOverlayVisible(win.Hotkeys, true)
 	end)
 
 	return win
