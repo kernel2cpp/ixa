@@ -1,4 +1,3 @@
--- zz
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -34,22 +33,6 @@ local Themes = {
 		Text = RGB(247, 241, 255), InactiveText = RGB(163, 149, 186), Accent = RGB(184, 139, 255), Element = RGB(34, 26, 49),
 		Gradient = RGB(203, 179, 255), Shadow = RGB(0, 0, 0), HoveredElement = RGB(65, 48, 88),
 	},
-	Winter = {
-		Background = RGB(14, 22, 37), Tab = RGB(18, 29, 47), Outline = RGB(47, 72, 99), Inline = RGB(23, 38, 59),
-		Text = RGB(232, 243, 255), InactiveText = RGB(132, 160, 188), Accent = RGB(116, 210, 255), Element = RGB(25, 42, 65),
-		Gradient = RGB(179, 220, 247), Shadow = RGB(0, 0, 0), HoveredElement = RGB(42, 65, 91),
-	},
-	Halloween = {
-		Background = RGB(25, 17, 31), Tab = RGB(32, 20, 35), Outline = RGB(77, 47, 72), Inline = RGB(39, 26, 43),
-		Text = RGB(250, 235, 220), InactiveText = RGB(161, 130, 154), Accent = RGB(255, 137, 53), Element = RGB(45, 29, 48),
-		Gradient = RGB(196, 151, 173), Shadow = RGB(0, 0, 0), HoveredElement = RGB(70, 44, 65),
-	},
-}
-local ThemeOrder = { "Obsidian", "Winter", "Halloween" }
-local ThemeKeys = {
-	{ "Background", "Background" }, { "Tab", "Tab" }, { "Outline", "Outline" }, { "Inline", "Inline" },
-	{ "Text", "Text" }, { "Inactive Text", "InactiveText" }, { "Accent", "Accent" }, { "Element", "Element" },
-	{ "Gradient", "Gradient" }, { "Shadow", "Shadow" }, { "Hovered Element", "HoveredElement" },
 }
 local Casings = { "Normal", "Lower Case", "Upper Case", "Bold Case" }
 local Fonts = {
@@ -1768,9 +1751,9 @@ function Tab:clone(options)
 		local tangent = math.tan(math.rad(camera.FieldOfView * 0.5))
 		local halfHeight = math.max(boundsSize.Y * 0.5, 0.5)
 		local halfWidth = math.max(math.sqrt(boundsSize.X * boundsSize.X + boundsSize.Z * boundsSize.Z) * 0.5, 0.5)
-		local distance = math.max(halfHeight / tangent, halfWidth / (tangent * aspect)) * 1.35 * preview.Zoom
+		local distance = math.max(halfHeight / tangent, halfWidth / (tangent * aspect)) * 1.7 * preview.Zoom
 		local rotation = CFrame.fromEulerAnglesYXZ(math.rad(preview.Pitch), math.rad(preview.Yaw), 0)
-		local targetY = -boundsSize.Y * 0.08
+		local targetY = boundsSize.Y * 0.12
 		camera.CFrame = CFrame.new(0, targetY, 0) * rotation * CFrame.new(0, 0, distance)
 	end
 
@@ -2389,24 +2372,6 @@ function Window:Notify(options)
 	task.delay(options.Duration or 3, entry.Dismiss)
 end
 
-function Window:ApplyTheme(name, silent)
-	local theme = Themes[name]
-	if not theme then return end
-	for key, value in theme do Current[key] = value end
-	self.ThemeName = name
-	
-	local hidden = {}
-	for _, tab in self.Tabs do
-		if tab ~= self.CurrentTab then
-			for _, inst in tab.Page:GetDescendants() do hidden[inst] = true end
-		end
-	end
-	for inst in Bound do refresh(inst, not hidden[inst] and "Soft" or false) end
-	for _, row in self.ThemeRows do row.Color:Set(Current[row.Key], nil, true) end
-	self:_updateSeasonalDecorations(name)
-	if not silent then self:Notify(('Applied "%s" theme.'):format(name)) end
-end
-
 local function outlineShape(shape, color, thickness, transparency)
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -2507,6 +2472,31 @@ function Window:_buildSeasonalDecorations()
 	local halloweenFx = new("Frame", { Name = "HalloweenLayer", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 31, Visible = false }, fx)
 	self.WinterFader, self.HalloweenFader = newFader(winterFx), newFader(halloweenFx)
 	self.SeasonSnow, self.SeasonLights, self.SeasonGhosts, self.GarlandSegments = {}, {}, {}, {}
+	self.ThemeNodes, self.ThemeLines = {}, {}
+	local themeNetwork = new("Frame", {
+		Name = "ThemeNetwork", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1,
+		Active = false, Selectable = false, ZIndex = 30,
+	}, fx)
+	self.ThemeNetwork = themeNetwork
+	for index = 1, 20 do
+		local dot = new("Frame", {
+			Name = "NetworkPoint", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(3, 3),
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.42, Radius = FULL, ZIndex = 31,
+		}, themeNetwork)
+		table.insert(self.ThemeNodes, {
+			Frame = dot, X = ((index * 37) % 89 + 5) / 100, Y = ((index * 53) % 87 + 6) / 100,
+			VX = ((index % 3) - 1) * 0.012, VY = (((index + 1) % 3) - 1) * 0.01,
+		})
+	end
+	for first = 1, #self.ThemeNodes - 1 do
+		for second = first + 1, #self.ThemeNodes do
+			local line = new("Frame", {
+				Name = "NetworkLine", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(0, 1),
+				BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 30,
+			}, themeNetwork)
+			table.insert(self.ThemeLines, { Frame = line, A = first, B = second })
+		end
+	end
 	local lightColors = { RGB(220, 60, 68), RGB(220, 165, 50), RGB(60, 190, 120), RGB(80, 150, 220), RGB(210, 100, 170) }
 	for i = 1, 12 do
 		local segment = new("Frame", {
@@ -2567,7 +2557,12 @@ function Window:_updateSeasonalDecorations(name)
 	local fx = self.SeasonFX
 	if not fx then return end
 	fx.Visible = true
-	local winter, halloween = name == "Winter", name == "Halloween"
+	self.ThemeNetwork.Visible = true
+	self:_updateThemeNetwork(0)
+	task.defer(function()
+		if self.Screen and self.Screen.Parent then self:_updateThemeNetwork(0) end
+	end)
+	local winter, halloween = false, false
 	if self.Content then animate(self.Content, "BackgroundTransparency", 0, "Soft") end
 	if winter and not self.WinterFader.Root.Visible then self.WinterFader:Show(nil, "Soft")
 	elseif not winter and self.WinterFader.Root.Visible then self.WinterFader:Hide(nil, "Smooth") end
@@ -2575,10 +2570,37 @@ function Window:_updateSeasonalDecorations(name)
 	elseif not halloween and self.HalloweenFader.Root.Visible then self.HalloweenFader:Hide(nil, "Smooth") end
 end
 
+function Window:_updateThemeNetwork(dt)
+	if not self.ThemeNetwork or not self.ThemeNetwork.Visible then return end
+	local size = self.ThemeNetwork.AbsoluteSize
+	local width, height = math.max(size.X, 1), math.max(size.Y, 1)
+	for _, node in self.ThemeNodes do
+		node.X += node.VX * dt
+		node.Y += node.VY * dt
+		if node.X < 0.025 or node.X > 0.975 then node.VX = -node.VX; node.X = math.clamp(node.X, 0.025, 0.975) end
+		if node.Y < 0.035 or node.Y > 0.965 then node.VY = -node.VY; node.Y = math.clamp(node.Y, 0.035, 0.965) end
+		node.Frame.Position = UDim2.fromScale(node.X, node.Y)
+	end
+	for _, edge in self.ThemeLines do
+		local a, b = self.ThemeNodes[edge.A], self.ThemeNodes[edge.B]
+		local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
+		local distance = math.sqrt(dx * dx + dy * dy)
+		if distance < 190 then
+			edge.Frame.Position = UDim2.fromOffset((a.X + b.X) * width / 2, (a.Y + b.Y) * height / 2)
+			edge.Frame.Size = Offset(distance, 1)
+			edge.Frame.Rotation = math.deg(math.atan2(dy, dx))
+			edge.Frame.BackgroundTransparency = 0.5 + 0.28 * (distance / 190)
+		else
+			edge.Frame.BackgroundTransparency = 1
+		end
+	end
+end
+
 function Window:_stepSeasonalDecorations(dt)
 	if not self.Visible or not self.SeasonFX or not self.SeasonFX.Visible then return end
 	self.SeasonClock += dt
 	local clock = self.SeasonClock
+	self:_updateThemeNetwork(dt)
 	if self.ThemeName == "Winter" then
 		for _, snow in self.SeasonSnow do
 			local index = snow:GetAttribute("SnowIndex")
@@ -2627,25 +2649,6 @@ function Window:_stepSeasonalDecorations(dt)
 	end
 end
 
-
-function Window:SetThemeColor(key, color)
-	Current[key] = color
-	self.PendingThemeKeys[key] = true
-end
-
-function Window:_flushThemeColors(dt)
-	self.ThemeClock += dt
-	if next(self.PendingThemeKeys) == nil or self.ThemeClock < 1 / 30 then return end
-	self.ThemeClock = 0
-	for key in self.PendingThemeKeys do
-		local set = ByKey[key]
-		if set then
-			for inst, prop in set do snap(inst, prop, Current[key]) end
-		end
-		self.PendingThemeKeys[key] = nil
-	end
-	for inst in Dynamic do refresh(inst, false) end
-end
 
 function Window:SetCasing(name, silent)
 	Casing = name
@@ -3386,17 +3389,8 @@ function Window:BuildSettings(tab)
 		rotate = true, reset = true, sens = 0.5, delay = 0.45, warm = 1.1,
 	})
 
-	local theming = tab:Section({ Name = "Theming", Icon = "cube", Side = 2 })
-		theming:Dropdown({ Name = "Theme", Options = ThemeOrder, Default = self.ThemeName, MaxRows = 3, NoSave = true, Callback = function(value) self:ApplyTheme(value) end })
-	theming:Dropdown({ Name = "Casing", Options = Casings, Default = "Normal", NoSave = true, Callback = function(value) self:SetCasing(value) end })
-	theming:Divider()
-	for _, pair in ThemeKeys do
-		local key = pair[2]
-		local color = theming:Colorpicker({ Name = pair[1], Default = Current[key], NoSave = true, Callback = function(value) self:SetThemeColor(key, value) end })
-		table.insert(self.ThemeRows, { Key = key, Color = color })
-	end
-
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
+	menu:Dropdown({ Name = "Casing", Options = Casings, Default = "Normal", NoSave = true, Callback = function(value) self:SetCasing(value) end })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
 		menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Watermark] = value; self:SetOverlayVisible(self.Watermark, value) end })
@@ -3656,7 +3650,7 @@ function Window:Destroy()
 	self.Screen:Destroy()
 end
 
-local Blossom = { Themes = Themes, ThemeOrder = ThemeOrder, Metrics = Metrics, Fonts = Fonts }
+local Blossom = { Themes = Themes, Metrics = Metrics, Fonts = Fonts }
 
 local LastWindow
 
@@ -3665,9 +3659,7 @@ function Blossom.new(options)
 	local globalEnv = typeof(getgenv) == "function" and getgenv() or nil
 	local previous = LastWindow or (globalEnv and globalEnv.__BlossomWindow)
 	if previous then pcall(previous.Destroy, previous) end
-	if options.Theme and Themes[options.Theme] then
-		for key, value in Themes[options.Theme] do Current[key] = value end
-	end
+	for key, value in Themes.Obsidian do Current[key] = value end
 	if options.Font then FontFamily = Fonts[options.Font] or options.Font end
 	local minSize = options.MinSize or Vec2(Metrics.MinWindowW, Metrics.MinWindowH)
 	minSize = Vec2(minSize.X - minSize.X % 2, minSize.Y - minSize.Y % 2)
@@ -3677,10 +3669,10 @@ function Blossom.new(options)
 		Width = startW, Height = startH, MinSize = minSize, ColumnW = (startW - Metrics.ContentX - Metrics.Pad * 3) / 2,
 		ResizeJobs = {}, ResizeHandles = {},
 		Title = options.Title or "ixa script", Tabs = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
-		ThemeRows = {}, HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, PendingThemeKeys = {}, FlagOwners = {},
-		ThemeClock = 0, SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
+		HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, FlagOwners = {},
+		SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
 		VisibilityGeneration = 0, OverlayRest = {}, OverlayTarget = {}, OverlayAnimating = {}, OverlayEnabled = {},
-		Visible = true, ThemeName = options.Theme or "Obsidian", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
+		Visible = true, ThemeName = "Obsidian", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0, DropdownClosedAt = 0,
 	}, Window)
 	ensureLoop()
@@ -3822,7 +3814,6 @@ function Blossom.new(options)
 		watermarkClock += dt
 		if win.WatermarkClockUpdate and watermarkClock >= 1 then watermarkClock %= 1; win.WatermarkClockUpdate() end
 		win:_stepSeasonalDecorations(dt)
-		win:_flushThemeColors(dt)
 		if win.OpenDropdown then win.OpenDropdown.Follow() end
 		if win.CurrentTab then
 			for _, column in win.CurrentTab.Columns do
