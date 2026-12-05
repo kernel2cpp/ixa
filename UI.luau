@@ -1,4 +1,3 @@
--- mobile suppert test
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -15,7 +14,6 @@ local Offset = UDim2.fromOffset
 local RGB = Color3.fromRGB
 local floor, round = math.floor, math.round
 local FULL = 99
-
 
 local Metrics = {
 	Pad = 10, Gap = 6, SectionGap = 10,
@@ -54,18 +52,13 @@ local Casing = "Normal"
 local FontFamily = INTER
 local BodyWeight = Enum.FontWeight.SemiBold
 
-
-
-
-
-
 local Presets = {
-	Fast = { W = 42, Z = 1 },      
-	Knob = { W = 44, Z = 0.86 },   
-	Follow = { W = 34, Z = 1 },    
-	Smooth = { W = 26, Z = 1 },    
-	Soft = { W = 19, Z = 1 },      
-	Settle = { W = 24, Z = 0.8 },  
+	Fast = { W = 42, Z = 1 },
+	Knob = { W = 44, Z = 0.86 },
+	Follow = { W = 34, Z = 1 },
+	Smooth = { W = 26, Z = 1 },
+	Soft = { W = 19, Z = 1 },
+	Settle = { W = 24, Z = 0.8 },
 }
 
 local Active, Tracks, Jobs = {}, {}, {}
@@ -191,10 +184,6 @@ local function ensureLoop()
 		sweepHover()
 	end)
 end
-
-
-
-
 
 local Bound, ByKey, Dynamic, Cased, NoFade = {}, {}, {}, {}, {}
 
@@ -332,8 +321,6 @@ local function new(class, props, parent)
 	return inst
 end
 
-
-
 local function capOffset(rowH, size)
 	local capHeight = round(size * 0.7)
 	return math.ceil((rowH - capHeight) / 2 - round(size * 0.16))
@@ -350,14 +337,11 @@ local function label(parent, o)
 	}, parent)
 end
 
-
 local function centeredLabel(parent, width, o)
 	o.Truncate = Enum.TextTruncate.AtEnd
 	local text = label(parent, o)
 	local y, rowH = text.Position.Y.Offset, o.RowH or Metrics.Row
 	local function fit()
-		
-		
 		text.Size = Offset(width - 12, rowH)
 		text.Position = Offset(floor((width - math.min(math.ceil(text.TextBounds.X), width - 12)) / 2), y)
 	end
@@ -377,13 +361,11 @@ local function addGradient(inst)
 	return gradient
 end
 
-
 local Shadows = {
 	Large      = { Blur = 10, Spread = 0, Transparency = 0.3 },
 	Medium     = { Blur = 6,  Spread = 0, Transparency = 0.4 },
 	PickerKnob = { Blur = 6,  Spread = 6, Transparency = 0.5 },
 }
-
 
 local ShadowsAvailable = pcall(function() Instance.new("UIShadow"):Destroy() end)
 
@@ -410,8 +392,6 @@ local function isClick(input)
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
 
-
-
 local ScreenRef
 
 local function mousePos()
@@ -429,7 +409,6 @@ local function inside(frame, point, margin)
 	local p, s = frame.AbsolutePosition, frame.AbsoluteSize
 	return point.X >= p.X - margin and point.X <= p.X + s.X + margin and point.Y >= p.Y - margin and point.Y <= p.Y + s.Y + margin
 end
-
 
 local function beginDrag(onMove, onEnd, onFrame)
 	local last
@@ -453,8 +432,6 @@ local function beginDrag(onMove, onEnd, onFrame)
 		end
 	end)
 end
-
-
 
 local Focus
 local HoverSet = {}
@@ -508,10 +485,6 @@ function sweepHover()
 	end
 end
 
-
-
-
-
 local Fader = {}
 Fader.__index = Fader
 
@@ -522,7 +495,6 @@ end
 local function captureFade(root)
 	local entries = {}
 	local function add(inst, prop)
-		
 		if NoFade[inst] or (Tracks[inst] and Tracks[inst][prop]) then return end
 		local base = inst[prop]
 		if base < 1 then table.insert(entries, { inst, prop, base }) end
@@ -581,11 +553,6 @@ function Fader:Hide(onDone, preset)
 		end,
 	})
 end
-
-
-
-
-
 
 local Icons = {
 	target = { { "f", 0.5, 0.5, 15, 15, FULL }, { "h", 3, 3, 10, 10, FULL }, { "f", 4.8, 4.8, 6.4, 6.4, FULL } },
@@ -699,7 +666,6 @@ local function makeIxaMark(parent, size, props)
 	return root
 end
 
-
 local function interactive(target, base, hover, press, handle)
 	local state = { Hover = false, Press = false }
 	local source = handle or target
@@ -715,10 +681,6 @@ local function interactive(target, base, hover, press, handle)
 	end
 	return state
 end
-
-
-
-
 
 local Window, Tab, Section, Column = {}, {}, {}, {}
 Window.__index, Tab.__index, Section.__index, Column.__index = Window, Tab, Section, Column
@@ -749,7 +711,6 @@ local function makeChip(parent, text, anchorRight, outerHeight)
 	return chip, caption
 end
 
-
 local function fitChip(chip, text, minimum, onFit)
 	local height = chip.Size.Y.Offset
 	local function apply(bounds)
@@ -764,7 +725,6 @@ local function fitChip(chip, text, minimum, onFit)
 	fit()
 	return apply, fit
 end
-
 
 local function makeEditable(chip, text, read, write, apply, fit)
 	local height = chip.Size.Y.Offset
@@ -800,10 +760,6 @@ local function makeEditable(chip, text, read, write, apply, fit)
 	end)
 end
 
-
-
-
-
 function Column:Layout(animated)
 	local y = 0
 	for _, section in self.Sections do
@@ -819,7 +775,6 @@ function Column:Layout(animated)
 end
 
 function Column:ClampScroll()
-	
 	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad * 2)))
 end
 
@@ -828,10 +783,6 @@ function Column:ScrollTo(y)
 	self:ClampScroll()
 	animate(self.Scroll, "CanvasPosition", Vec2(0, self.Target), "Soft")
 end
-
-
-
-
 
 function Section:Layout(animated)
 	local y, any = Metrics.Pad, false
@@ -949,7 +900,6 @@ local function addInlineControls(section, item, options, name)
 	end
 	return keybind, color
 end
-
 
 local function register(section, object, options, item)
 	local win = section.Window
@@ -1098,7 +1048,6 @@ local function knobPixels(alpha, width)
 	return round(Metrics.TrackInset + alpha * (width - Metrics.TrackInset * 2))
 end
 
-
 local function placeKnob(knob, pixels, animated)
 	place(knob, "Position", Offset(pixels - floor(Metrics.Knob / 2), floor((Metrics.TrackH - 2 - Metrics.Knob) / 2)), animated, "Follow")
 end
@@ -1233,7 +1182,6 @@ function Section:RangeSlider(options)
 	return range
 end
 
-
 local function buildDropdown(win, parent, options)
 	local dropdown = {
 		Options = options.Options or {}, Multi = options.Multi == true, Open = false,
@@ -1275,8 +1223,6 @@ local function buildDropdown(win, parent, options)
 		return #names > 0 and table.concat(names, ", ") or "None"
 	end
 
-	
-	
 	local function applyRow(row)
 		local reveal = dropdown.Reveal
 		row.Button.BackgroundTransparency = 1 - math.max(row.Sel, row.Hov) * reveal
@@ -1357,7 +1303,6 @@ local function buildDropdown(win, parent, options)
 		panelH = math.clamp(#dropdown.Options, 1, options.MaxRows or 10) * Metrics.ListRowH
 	end
 
-	
 	local function follow()
 		local p, s = input.AbsolutePosition, input.AbsoluteSize
 		local screen = win.Screen.AbsolutePosition.Y + win.Screen.AbsoluteSize.Y
@@ -1423,7 +1368,6 @@ local function buildDropdown(win, parent, options)
 
 	dropdown.Input, dropdown.Panel = input, panel
 	input.MouseButton1Click:Connect(function()
-		
 		if win.DropdownClosedBy == input and os.clock() - win.DropdownClosedAt < 0.25 then return end
 		dropdown:Toggle()
 	end)
@@ -1559,7 +1503,6 @@ function Section:_beginDrag()
 		for position, other in column.Sections do
 			if other ~= self then
 				local middle = column.Scroll.AbsolutePosition.Y - column.Scroll.CanvasPosition.Y + other.Y + other.TotalH / 2
-				
 				local bias = (current and position < current) and -14 or 14
 				if point.Y > middle + bias then index += 1 end
 			end
@@ -1607,7 +1550,6 @@ function Section:_beginDrag()
 
 	local function frame(point)
 		if not lifted then return end
-		
 		local column = self.Column
 		local scroll = column.Scroll
 		local top, bottom = scroll.AbsolutePosition.Y, scroll.AbsolutePosition.Y + scroll.AbsoluteSize.Y
@@ -1639,10 +1581,6 @@ function Section:_beginDrag()
 		})
 	end, frame)
 end
-
-
-
-
 
 function Tab:Section(options)
 	local win = self.Window
@@ -1676,9 +1614,6 @@ function Tab:Section(options)
 	section:Layout(false)
 	return section
 end
-
-
-
 
 function Tab:clone(options)
 	options = options or {}
@@ -2060,9 +1995,6 @@ end
 
 Tab.Clone = Tab.clone
 
-
-
-
 local function guiParent(screen)
 	local ok = false
 	if typeof(gethui) == "function" then
@@ -2337,6 +2269,7 @@ function Window:SetHotkeyActive(object, active)
 	end
 	self:_layoutHotkeys(true)
 end
+
 function Window:Notify(options)
 	if type(options) == "string" then options = { Text = options } end
 	local frame = new("Frame", { Bg = "Background", Size = Offset(60, 28), Radius = Metrics.FloatRadius, Border = "Outline", Visible = false }, self.Notifications)
@@ -2368,7 +2301,6 @@ function Window:Notify(options)
 	end
 	stack()
 	entry.Fader:Show()
-	
 	if #self.NotifyStack > 6 then self.NotifyStack[#self.NotifyStack].Dismiss() end
 	task.delay(options.Duration or 3, entry.Dismiss)
 end
@@ -2511,12 +2443,10 @@ function Window:_buildSeasonalDecorations()
 		local nodeY = 3 + math.sin((i - 1) / 12 * math.pi) * 7
 		local color = lightColors[(i - 1) % #lightColors + 1]
 		local outerGlow = new("Frame", {
-			
 			Name = "BulbBloomOuter", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 3),
 			Size = Offset(10, 11), Radius = FULL, BackgroundColor3 = color, BackgroundTransparency = 0.96, ZIndex = 33,
 		}, winterFx)
 		local glow = new("Frame", {
-			
 			Name = "BulbBloom", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 4),
 			Size = Offset(6, 7), Radius = FULL, BackgroundColor3 = color, BackgroundTransparency = 0.80, ZIndex = 34,
 		}, winterFx)
@@ -2525,7 +2455,6 @@ function Window:_buildSeasonalDecorations()
 			Size = Offset(2, 3), Radius = 1, BackgroundColor3 = RGB(42, 60, 46), ZIndex = 35,
 		}, winterFx)
 		local bulb = new("Frame", {
-			
 			Name = "GarlandBulb", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 4),
 			Size = Offset(3, 4), Radius = FULL, BackgroundColor3 = color, ZIndex = 36,
 		}, winterFx)
@@ -2548,7 +2477,6 @@ function Window:_buildSeasonalDecorations()
 		snow:SetAttribute("SnowIndex", i)
 		table.insert(self.SeasonSnow, snow)
 	end
-	
 	self.SeasonClock = 0
 	self:_updateSeasonalDecorations(self.ThemeName)
 end
@@ -2667,7 +2595,6 @@ function Window:_stepSeasonalDecorations(dt)
 	end
 end
 
-
 function Window:SetCasing(name, silent)
 	Casing = name
 	applyTextSettings()
@@ -2744,12 +2671,10 @@ function Window:_modalPosition(offsetY)
 	return Offset(floor((self.Width - 420) / 2), floor((self.Height - 340) / 2) + offsetY)
 end
 
-
 local function evenClamp(value, minimum, maximum)
 	local clamped = math.clamp(floor(value), minimum, math.max(minimum, maximum))
 	return clamped - clamped % 2
 end
-
 
 function Window:_minHeight()
 	local needed = math.ceil(self.SidebarY + Metrics.TabH / 2 + Metrics.Gap + Metrics.SearchH + Metrics.Pad)
@@ -2776,7 +2701,6 @@ function Window:_applySize(width, height)
 	for _, job in self.ResizeJobs do job() end
 	if self.Search and not self.Search.Open then self.Search.Modal.Position = self:_modalPosition(0) end
 end
-
 
 function Window:SetSize(width, height)
 	width = evenClamp(width, self.MinSize.X, math.huge)
@@ -2846,7 +2770,6 @@ function Window:_makeDraggable(handle, target, allowed)
 	end)
 end
 
-
 function Window:_overControl(point)
 	if self.Search.Open then return true end
 	if self.OpenDropdown and inside(self.OpenDropdown.Panel, point) then return true end
@@ -2872,7 +2795,6 @@ end
 
 function Window:_popupFrame(width, height)
 	local wrapper = new("Frame", { Size = Offset(width, height), Visible = false, Active = true }, self.Popups)
-	
 	local body = new("TextButton", { Bg = "Background", Size = Dim2(1, 0, 1, 0), Radius = Metrics.PopupRadius, Border = "Outline" }, wrapper)
 	addShadow(body, "Large")
 	local controls = {}
@@ -2953,7 +2875,6 @@ function Window:_buildPicker()
 	end
 	local svKnob = ringKnob(sv)
 	picker.SVKnob = svKnob
-	
 	local INSET = (Metrics.PickerKnob + 4) / 2 - 1
 	local function along(scale) return round(INSET - INSET * 2 * scale) end
 	local function fromPointer(position, origin, length)
@@ -2969,8 +2890,6 @@ function Window:_buildPicker()
 	local hueKnob = ringKnob(hue)
 
 	local alphaBar = new("Frame", { Bg = "Background", Position = Offset(pad + 1, alphaY + 1), Size = Offset(width - pad * 2 - 2, barW - 2), Radius = Metrics.Radius, Border = "Outline" }, body)
-	
-	
 	local alphaClip = new("CanvasGroup", { Name = "AlphaClip", BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = Dim2(1, 0, 1, 0), Radius = Metrics.Radius }, alphaBar)
 	for column = 0, 48 do
 		for row = 0, 2 do
@@ -3015,7 +2934,6 @@ function Window:_buildPicker()
 		if picker.Animation then picker.Animation:Set(target.Animation or "None", true) end
 	end
 
-	
 	local function dragArea(area, knob, update)
 		local hit = new("TextButton", { Position = Offset(-6, -6), Size = Dim2(1, 12, 1, 12), ZIndex = 5 }, area)
 		hit.InputBegan:Connect(function(input)
@@ -3109,7 +3027,6 @@ function Window:_buildSearch()
 		return row
 	end
 
-	
 	local function sync()
 		local text = box.Text
 		setText(title, text ~= "" and text or "Search")
@@ -3245,7 +3162,7 @@ function Window:Toggle()
 end
 
 local ConfigMemory = {}
-local function configPath(name) return "Blossom/" .. name .. ".json" end
+local function configPath(name) return "ixa/" .. name .. ".json" end
 
 function Window:_serialize()
 	local data = {}
@@ -3290,8 +3207,8 @@ end
 
 function Window:ListConfigs()
 	local names = {}
-	if typeof(listfiles) == "function" and typeof(isfolder) == "function" and isfolder("Blossom") then
-		for _, path in listfiles("Blossom") do
+	if typeof(listfiles) == "function" and typeof(isfolder) == "function" and isfolder("ixa") then
+		for _, path in listfiles("ixa") do
 			local name = string.match(path, "([^/\\]+)%.json$")
 			if name then table.insert(names, name) end
 		end
@@ -3305,7 +3222,7 @@ end
 function Window:SaveConfig(name)
 	local json = self:_serialize()
 	if typeof(writefile) == "function" then
-		if typeof(isfolder) == "function" and not isfolder("Blossom") then makefolder("Blossom") end
+		if typeof(isfolder) == "function" and not isfolder("ixa") then makefolder("ixa") end
 		writefile(configPath(name), json)
 	else
 		ConfigMemory[name] = json
@@ -3330,7 +3247,7 @@ function Window:DeleteConfig(name)
 	ConfigMemory[name] = nil
 end
 
-local AUTOLOAD_PATH = "Blossom/autoload.txt"
+local AUTOLOAD_PATH = "ixa/autoload.txt"
 local AutoloadMemory
 
 local function readAutoload()
@@ -3344,7 +3261,7 @@ local function writeAutoload(name)
 	if typeof(writefile) ~= "function" then
 		AutoloadMemory = name
 	elseif name then
-		if typeof(isfolder) == "function" and not isfolder("Blossom") then makefolder("Blossom") end
+		if typeof(isfolder) == "function" and not isfolder("ixa") then makefolder("ixa") end
 		writefile(AUTOLOAD_PATH, name)
 	elseif typeof(delfile) == "function" and isfile(AUTOLOAD_PATH) then
 		delfile(AUTOLOAD_PATH)
@@ -3635,6 +3552,7 @@ function Window:_buildHotkeys()
 	self.HotkeysFader = newFader(holder)
 	self:_makeDraggable(head, holder)
 end
+
 function Window:_placeOverlays()
 	local size = self.Screen.AbsoluteSize
 	if size.X <= 0 then return end
@@ -3668,14 +3586,14 @@ function Window:Destroy()
 	self.Screen:Destroy()
 end
 
-local Blossom = { Themes = Themes, Metrics = Metrics, Fonts = Fonts }
+local ixa = { Themes = Themes, Metrics = Metrics, Fonts = Fonts }
 
 local LastWindow
 
-function Blossom.new(options)
+function ixa.new(options)
 	options = options or {}
 	local globalEnv = typeof(getgenv) == "function" and getgenv() or nil
-	local previous = LastWindow or (globalEnv and globalEnv.__BlossomWindow)
+	local previous = LastWindow or (globalEnv and globalEnv.__ixaWindow)
 	if previous then pcall(previous.Destroy, previous) end
 	for key, value in Themes.Obsidian do Current[key] = value end
 	if options.Font then FontFamily = Fonts[options.Font] or options.Font end
@@ -3695,7 +3613,7 @@ function Blossom.new(options)
 	}, Window)
 	ensureLoop()
 	LastWindow, Focus = win, win
-	if globalEnv then globalEnv.__BlossomWindow = win end
+	if globalEnv then globalEnv.__ixaWindow = win end
 
 	local screen = new("ScreenGui", { Name = "IxaScript", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100 })
 	guiParent(screen)
@@ -3880,4 +3798,4 @@ function Blossom.new(options)
 	return win
 end
 
-return Blossom
+return ixa
