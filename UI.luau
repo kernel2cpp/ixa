@@ -1,4 +1,3 @@
--- tab test
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -903,8 +902,69 @@ local function addInlineControls(section, item, options, name)
 	return keybind, color
 end
 
+local function extend(section, object, options, item)
+	local win = section.Window
+	local cover
+	item.Enabled = true
+	object.Item = object.Item or item
+
+	function object:SetEnabled(value)
+		value = value ~= false
+		if item.Enabled == value then return end
+		item.Enabled = value
+		if not cover then
+			cover = new("TextButton", {
+				Bg = "Inline", BackgroundTransparency = 0.4, Active = true,
+				Position = Offset(-2, -2), Size = Dim2(1, 4, 1, 4), ZIndex = 20,
+			}, item.Frame)
+		end
+		cover.Visible = not value
+		if not value and win.OpenDropdown == object then object:Toggle(false) end
+	end
+
+	function object:SetVisible(value, instant)
+		value = value ~= false
+		if item.Visible == value then return end
+		item.Visible = value
+		item.Frame.Visible = value
+		if not value and win.OpenDropdown == object then object:Toggle(false) end
+		section:Layout(not instant)
+	end
+
+	function object:SetTooltip(text)
+		item.Tooltip = text
+		local index = table.find(win.TooltipItems, item)
+		if text and text ~= "" then
+			if not index then table.insert(win.TooltipItems, item) end
+		elseif index then
+			table.remove(win.TooltipItems, index)
+		end
+	end
+
+	function object:DependsOn(source, check, hide)
+		check = check or function(value) return value == true end
+		local function apply()
+			local allowed = check(source.Value) == true
+			if hide then object:SetVisible(allowed) else object:SetEnabled(allowed) end
+		end
+		local previous = source.Callback
+		source.Callback = function(...)
+			apply()
+			if previous then previous(...) end
+		end
+		apply()
+		return object
+	end
+
+	if options.Tooltip then object:SetTooltip(options.Tooltip) end
+	if options.Disabled then object:SetEnabled(false) end
+	if options.Hidden then object:SetVisible(false, true) end
+	if options.DependsOn then object:DependsOn(options.DependsOn, options.DependsCheck, options.DependsHide) end
+end
+
 local function register(section, object, options, item)
 	local win = section.Window
+	extend(section, object, options, item)
 	win.FlagOwners[item] = object
 	if options.NoSave then return nil end
 	local base = options.Flag or (section.Tab.Name .. "/" .. section.Name .. "/" .. tostring(options.Name or item.Kind))
@@ -999,6 +1059,7 @@ function Section:Label(options)
 	local object = { Item = item, Instance = text }
 	function object:Set(value) setText(text, value) end
 	object.Keybind, object.Color = addInlineControls(self, item, options, name)
+	extend(self, object, options, item)
 	return object
 end
 
@@ -1103,6 +1164,37 @@ function Section:Slider(options)
 	slider:Set(options.Default or minimum, true, false)
 	register(self, slider, options, item)
 	return slider
+end
+
+function Section:Progress(options)
+	local item = self:_item(Metrics.SliderH, "Progress", options.Name, false)
+	local caption = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
+	local minimum, maximum = options.Min or 0, options.Max or 100
+	local decimals, suffix = options.Decimals or 0, options.Suffix or ""
+	local progress = { Value = minimum, Item = item }
+	local chip, chipText = makeChip(item.Frame, "", true, Metrics.ValueChipH)
+	chip.Position = Dim2(1, -1, 0, 0)
+	fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap), 0, Metrics.Row) end)
+	local _, fill, hit = makeTrack(item.Frame)
+	hit:Destroy()
+
+	function progress:Set(value, animated)
+		value = math.clamp(value, minimum, maximum)
+		progress.Value = value
+		local alpha = maximum == minimum and 0 or (value - minimum) / (maximum - minimum)
+		if options.Percent then
+			setText(chipText, formatNumber(alpha * 100, 0) .. "%")
+		else
+			setText(chipText, formatNumber(value, decimals) .. suffix)
+		end
+		place(fill, "Size", Dim2(alpha, 0, 1, 0), animated ~= false, "Smooth")
+	end
+
+	function progress:Get() return progress.Value end
+
+	progress:Set(options.Default or minimum, false)
+	extend(self, progress, options, item)
+	return progress
 end
 
 function Section:RangeSlider(options)
@@ -1397,6 +1489,7 @@ function Section:Button(options)
 	table.insert(win.ResizeJobs, function() setWidth(trackWidth(win)) end)
 	local object = { Item = item, Instance = button, Callback = options.Callback }
 	button.MouseButton1Click:Connect(function() fire(object.Callback) end)
+	extend(self, object, options, item)
 	return object
 end
 
@@ -1481,6 +1574,7 @@ function Section:Listbox(options)
 	end
 
 	listbox:SetOptions(options.Options or {})
+	extend(self, listbox, options, item)
 	return listbox
 end
 
@@ -2023,7 +2117,7 @@ function Window:Tab(options)
 	self.SidebarAfterCategory, self.SidebarHasTabs = false, true
 	self.SidebarY = y
 
-	local tab = setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2 }, Tab)
+	local tab = setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2, OnSelect = options.OnSelect }, Tab)
 	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y - Metrics.SidebarTop), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.TabList)
 	tab.Button = button
 	local hovering = false
@@ -2088,6 +2182,8 @@ function Window:SelectTab(tab, instant)
 		tab.Page.Position = Offset(0, 10)
 		animate(tab.Page, "Position", Offset(0, 0), "Soft")
 	end
+	if tab.OnSelect then fire(tab.OnSelect, tab, previous) end
+	if self.OnTabChanged then fire(self.OnTabChanged, tab, previous) end
 end
 
 function Window:SetOverlayVisible(frame, visible)
@@ -2278,7 +2374,10 @@ end
 function Window:Notify(options)
 	if type(options) == "string" then options = { Text = options } end
 	local frame = new("Frame", { Bg = "Background", Size = Offset(60, 28), Radius = Metrics.FloatRadius, Border = "Outline", Visible = false }, self.Notifications)
-	makeIcon(frame, options.Icon or "check", 14, function() return RGB(112, 205, 132) end, "Background", { Position = Offset(8, 7) })
+	local tones = { success = RGB(112, 205, 132), info = RGB(126, 170, 255), warning = RGB(255, 198, 96), error = RGB(255, 108, 108) }
+	local kind = tones[options.Type] and options.Type or "success"
+	local tone = tones[kind]
+	makeIcon(frame, options.Icon or (kind == "success" and "check" or "target"), 14, function() return tone end, "Background", { Position = Offset(8, 7) })
 	local text = label(frame, { Text = options.Text, TextSize = 12, X = 28, RowH = 28, W = 340, Truncate = Enum.TextTruncate.AtEnd })
 	local entry = { Frame = frame, Fader = newFader(frame) }
 	local function fit() frame.Size = Offset(math.min(math.ceil(text.TextBounds.X), 340) + 38, 28) end
@@ -2724,6 +2823,48 @@ function Window:_fitSidebar()
 	if self.SidebarFade then self.SidebarFade() end
 end
 
+function Window:_updateTooltip(dt)
+	local tip = self.Tooltip
+	local target
+	if self.Visible and not self.Search.Open and not self.ActivePopup and not self.OpenDropdown and self.CurrentTab then
+		local point = mousePos()
+		for _, item in self.TooltipItems do
+			local section = item.Section
+			if item.Visible and section.Tab == self.CurrentTab and not section.Dragging
+				and inside(section.Column.Scroll, point) and inside(item.Frame, point) then
+				target = item
+				break
+			end
+		end
+	end
+	if target ~= tip.Item then
+		tip.Item, tip.Time, tip.Shown = target, 0, false
+		tip.Frame.Visible = false
+	end
+	if not target then return end
+	tip.Time += dt
+	if not tip.Shown and tip.Time >= 0.45 then
+		tip.Shown = true
+		setText(tip.Text, target.Tooltip)
+		tip.Frame.Visible = true
+	end
+	if tip.Shown then
+		local point, screen, size = mousePos(), self.Screen.AbsoluteSize, tip.Frame.AbsoluteSize
+		local x = math.clamp(point.X + 14, 4, math.max(4, screen.X - size.X - 4))
+		local y = math.clamp(point.Y + 18, 4, math.max(4, screen.Y - size.Y - 4))
+		tip.Frame.Position = Offset(x, y)
+	end
+end
+
+function Window:ExportConfig()
+	return self:_serialize()
+end
+
+function Window:ImportConfig(json)
+	if type(json) ~= "string" or json == "" then return false end
+	return (pcall(self._deserialize, self, json))
+end
+
 function Window:_applySize(width, height)
 	self.Width, self.Height = width, height
 	self.ColumnW = (width - Metrics.ContentX - Metrics.Pad * 3) / 2
@@ -3091,7 +3232,9 @@ function Window:_buildSearch()
 				add(section, section.Name, section.Tab.Name .. " / " .. section.Name .. "  \u{00B7}  Section")
 			end
 			for _, item in self.Index do
-				add(item, item.Name, item.Section.Tab.Name .. " / " .. item.Section.Name .. "  \u{00B7}  " .. item.Kind)
+				if item.Visible then
+					add(item, item.Name, item.Section.Tab.Name .. " / " .. item.Section.Name .. "  \u{00B7}  " .. item.Kind)
+				end
 			end
 		end
 		for entry, row in search.Rows do
@@ -3355,6 +3498,25 @@ function Window:BuildSettings(tab)
 	end })
 
 	local function storeAutoload() writeAutoload(autoloadOn and autoloadName or nil) end
+	local share = tab:Section({ Name = "Share", Icon = "cube", Side = 1 })
+	local shareBox = share:Textbox({ Placeholder = "Config string", NoSave = true })
+	share:Button({ Name = "Export", Callback = function()
+		local json = self:ExportConfig()
+		shareBox:Set(json, true)
+		if typeof(setclipboard) == "function" then
+			setclipboard(json)
+			self:Notify({ Text = "Config copied to clipboard.", Type = "success" })
+		else
+			self:Notify({ Text = "Clipboard unavailable, copy it from the box.", Type = "warning" })
+		end
+	end })
+	share:Button({ Name = "Import", Callback = function()
+		if self:ImportConfig(shareBox.Instance.Text) then
+			self:Notify({ Text = "Config imported.", Type = "success" })
+		else
+			self:Notify({ Text = "Invalid config string.", Type = "error" })
+		end
+	end })
 	local autoload = tab:Section({ Name = "Autoload", Icon = "cube", Side = 1 })
 	autoload:Toggle({ Name = "Load on start", Default = autoloadOn, NoSave = true, Callback = function(value)
 		autoloadOn = value
@@ -3729,6 +3891,21 @@ function ixa.new(options)
 	win.Popups = new("Frame", { Name = "Popups", Size = Dim2(1, 0, 1, 0), ZIndex = 40 }, screen)
 	win.Dropdowns = new("Frame", { Name = "Dropdowns", Size = Dim2(1, 0, 1, 0), ZIndex = 45 }, screen)
 	win.Notifications = new("Frame", { Name = "Notifications", Position = Offset(16, 16), Size = Offset(400, 600), ZIndex = 50 }, screen)
+	win.TooltipItems = {}
+	do
+		local frame = new("Frame", {
+			Bg = "Background", Visible = false, ZIndex = 60, AutomaticSize = Enum.AutomaticSize.XY, Size = Offset(0, 0),
+			Radius = Metrics.PillRadius, Border = "Outline",
+		}, screen)
+		new("UIPadding", {
+			PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5),
+		}, frame)
+		local text = new("TextLabel", {
+			Fg = "Text", TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.XY, Size = Offset(0, 0), ZIndex = 61,
+		}, frame)
+		new("UISizeConstraint", { MaxSize = Vec2(244, math.huge) }, text)
+		win.Tooltip = { Frame = frame, Text = text, Item = nil, Time = 0, Shown = false }
+	end
 
 	win:_buildWatermark(options)
 	win:_buildHotkeys()
@@ -3827,6 +4004,7 @@ function ixa.new(options)
 		if win.WatermarkClockUpdate and watermarkClock >= 1 then watermarkClock %= 1; win.WatermarkClockUpdate() end
 		win:_stepSeasonalDecorations(dt)
 		if win.SidebarFade then win.SidebarFade() end
+		win:_updateTooltip(dt)
 		if win.OpenDropdown then win.OpenDropdown.Follow() end
 		if win.CurrentTab then
 			for _, column in win.CurrentTab.Columns do
