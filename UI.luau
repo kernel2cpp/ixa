@@ -23,6 +23,7 @@ local Metrics = {
 	Row = 16, HeaderH = 24, HeaderDescH = 40,
 	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
 	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
+	SidebarTop = 44, SidebarReserve = 44,
 	ChipH = 16, ValueChipH = 17, Swatch = 14, ChipGap = 2,
 }
 
@@ -2010,9 +2011,10 @@ end
 
 function Window:Category(name)
 	local y = self.SidebarY + (self.SidebarHasTabs and Metrics.TabToCategory or 0)
-	label(self.Sidebar, { Fg = "InactiveText", Text = name, TextSize = 9, X = Metrics.Pad, RowH = 12, Y = y - 6, W = 120 })
+	label(self.TabList, { Fg = "InactiveText", Text = name, TextSize = 9, X = Metrics.Pad, RowH = 12, Y = y - 6 - Metrics.SidebarTop, W = 120 })
 	self.SidebarY = y
 	self.SidebarAfterCategory = true
+	self:_fitSidebar()
 end
 
 function Window:Tab(options)
@@ -2021,7 +2023,7 @@ function Window:Tab(options)
 	self.SidebarY = y
 
 	local tab = setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2 }, Tab)
-	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.Sidebar)
+	local button = new("TextButton", { Position = Offset(Metrics.Pad, tab.Y - Metrics.SidebarTop), Size = Offset(Metrics.TabW, Metrics.TabH), ZIndex = 2 }, self.TabList)
 	tab.Button = button
 	local hovering = false
 	local isActive = function() return self.CurrentTab == tab end
@@ -2060,6 +2062,7 @@ function Window:Tab(options)
 	hoverable(button, function() hovering = true; paint() end, function() hovering = false; paint() end)
 	button.MouseButton1Click:Connect(function() self:SelectTab(tab) end)
 	table.insert(self.Tabs, tab)
+	self:_fitSidebar()
 	if not self.CurrentTab then self:SelectTab(tab, true) end
 	return tab
 end
@@ -2076,7 +2079,8 @@ function Window:SelectTab(tab, instant)
 	tab.Page.Visible = true
 	tab.Paint()
 	self.Indicator.Visible = true
-	place(self.Indicator, "Position", Offset(Metrics.Pad + 1, tab.Y + 1), not instant, "Soft")
+	place(self.Indicator, "Position", Offset(Metrics.Pad + 1, tab.Y + 1 - Metrics.SidebarTop), not instant, "Soft")
+	self:_revealInSidebar(tab.Y - Metrics.SidebarTop, not instant)
 	if not instant then
 		self.Veil.BackgroundTransparency = 0
 		animate(self.Veil, "BackgroundTransparency", 1, "Soft")
@@ -2677,8 +2681,46 @@ local function evenClamp(value, minimum, maximum)
 end
 
 function Window:_minHeight()
-	local needed = math.ceil(self.SidebarY + Metrics.TabH / 2 + Metrics.Gap + Metrics.SearchH + Metrics.Pad)
-	return evenClamp(math.max(self.MinSize.Y, needed + needed % 2), 0, math.huge)
+	local minimum = Metrics.SidebarTop + Metrics.TabH * 3 + Metrics.SidebarReserve
+	return evenClamp(math.max(self.MinSize.Y, minimum), 0, math.huge)
+end
+
+function Window:_sidebarViewH()
+	return math.max(0, self.Height - Metrics.SidebarTop - Metrics.SidebarReserve)
+end
+
+function Window:_clampSidebar()
+	local maxScroll = math.max(0, self.TabList.CanvasSize.Y.Offset - self:_sidebarViewH())
+	self.SidebarTarget = math.clamp(self.SidebarTarget or 0, 0, maxScroll)
+	return self.SidebarTarget
+end
+
+function Window:_scrollSidebarTo(y, animated)
+	self.SidebarTarget = y
+	self:_clampSidebar()
+	if animated then
+		animate(self.TabList, "CanvasPosition", Vec2(0, self.SidebarTarget), "Soft")
+	else
+		snap(self.TabList, "CanvasPosition", Vec2(0, self.SidebarTarget))
+	end
+end
+
+function Window:_revealInSidebar(y, animated)
+	local view, current = self:_sidebarViewH(), self.SidebarTarget or 0
+	local top, bottom = y - 22, y + Metrics.TabH + 8
+	if top < current then
+		self:_scrollSidebarTo(math.max(0, top), animated)
+	elseif bottom > current + view then
+		self:_scrollSidebarTo(bottom - view, animated)
+	end
+end
+
+function Window:_fitSidebar()
+	if not self.TabList then return end
+	local contentH = self.SidebarY + Metrics.TabH / 2 + Metrics.Pad - Metrics.SidebarTop
+	self.TabList.CanvasSize = Offset(0, contentH)
+	self:_clampSidebar()
+	if self.SidebarFade then self.SidebarFade() end
 end
 
 function Window:_applySize(width, height)
@@ -2699,6 +2741,10 @@ function Window:_applySize(width, height)
 		end
 	end
 	for _, job in self.ResizeJobs do job() end
+	if self.TabList then
+		self:_clampSidebar()
+		snap(self.TabList, "CanvasPosition", Vec2(0, self.SidebarTarget))
+	end
 	if self.Search and not self.Search.Open then self.Search.Modal.Position = self:_modalPosition(0) end
 end
 
@@ -3634,7 +3680,30 @@ function ixa.new(options)
 	win.Sidebar = sidebar
 	makeIxaMark(sidebar, 20, { Position = Offset(Metrics.Pad * 2, 15) })
 	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = 51, Y = 11, RowH = 28, W = 85 })
-	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, sidebar)
+	win.TabList = new("ScrollingFrame", {
+		Name = "TabList", Position = Offset(0, Metrics.SidebarTop), Size = Dim2(1, 0, 1, -(Metrics.SidebarTop + Metrics.SidebarReserve)),
+		CanvasSize = Offset(0, 0), ScrollBarThickness = 0, ScrollingEnabled = not UserInputService.MouseEnabled,
+		ClipsDescendants = true, ElasticBehavior = Enum.ElasticBehavior.Never,
+	}, sidebar)
+	win.SidebarTarget = 0
+	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, win.TabList)
+	do
+		local function edge(position, rotation)
+			local frame = new("Frame", { Bg = "Background", BackgroundTransparency = 1, Position = position, Size = Offset(Metrics.SidebarW - 1, 14), ZIndex = 4 }, sidebar)
+			new("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(1, 0) }, frame)
+			return frame
+		end
+		local fadeTop = edge(Offset(0, Metrics.SidebarTop), 270)
+		local fadeBottom = edge(Dim2(0, 0, 1, -(Metrics.SidebarReserve + 14)), 90)
+		local showTop, showBottom
+		win.SidebarFade = function()
+			local y = win.TabList.CanvasPosition.Y
+			local maxScroll = math.max(0, win.TabList.CanvasSize.Y.Offset - win:_sidebarViewH())
+			local top, bottom = y > 1, y < maxScroll - 1
+			if top ~= showTop then showTop = top; animate(fadeTop, "BackgroundTransparency", top and 0 or 1, "Fast") end
+			if bottom ~= showBottom then showBottom = bottom; animate(fadeBottom, "BackgroundTransparency", bottom and 0 or 1, "Fast") end
+		end
+	end
 	local searchButton = new("TextButton", {
 		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
 	}, sidebar)
@@ -3738,6 +3807,10 @@ function ixa.new(options)
 			if inside(dropdown.Panel, point) then return end
 			dropdown:Toggle(false)
 		end
+		if inside(win.TabList, point) then
+			win:_scrollSidebarTo((win.SidebarTarget or 0) - input.Position.Z * 40, true)
+			return
+		end
 		for _, column in win.CurrentTab.Columns do
 			if inside(column.Scroll, point) then
 				column:ScrollTo(column.Target - input.Position.Z * 60)
@@ -3752,6 +3825,7 @@ function ixa.new(options)
 		watermarkClock += dt
 		if win.WatermarkClockUpdate and watermarkClock >= 1 then watermarkClock %= 1; win.WatermarkClockUpdate() end
 		win:_stepSeasonalDecorations(dt)
+		if win.SidebarFade then win.SidebarFade() end
 		if win.OpenDropdown then win.OpenDropdown.Follow() end
 		if win.CurrentTab then
 			for _, column in win.CurrentTab.Columns do
