@@ -613,6 +613,71 @@ local Icons = {
 	end)(),
 }
 
+local ImageIds = {
+	activity = 137527339160230, banknote = 113703117675594, bell = 84691420588185, book = 74111869099427, bot = 70979486241131, box = 117371753006597,
+	boxes = 95055252135506, brain = 116902501990569, bug = 75649814233484, car = 91451724283877, ["car-front"] = 79993076477613, check = 86817768619372,
+	["chevron-down"] = 71457658246709, ["chevron-right"] = 101007429951147, ["chevron-up"] = 98648581502859, ["circle-dot"] = 122878673716704,
+	["clipboard-paste"] = 79192963603923, clock = 136533241128438, code = 75851496262862, copy = 116378866141355, pipette = 104047428948587,
+	cog = 123222732420633, coins = 117341212186115, compass = 73836660434977, crosshair = 83752373575368, crown = 92253403464658,
+	database = 99154172590159, dices = 116678154854810, ellipsis = 101330725759187, eye = 127234874352422, ["eye-off"] = 85207295981701,
+	["file-text"] = 92774566080911, fish = 114555142566431, flame = 125012650497883, folder = 77937190465422, footprints = 80792036653047,
+	["gamepad-2"] = 99293705721130, gauge = 128279962545721, ghost = 132705178126217, globe = 125685532120024, hand = 83088528355903,
+	heart = 88525382655929, home = 109841253338329, image = 114022611279795, info = 120620848266512, key = 83474888140571, keyboard = 121978468376124,
+	layers = 114499998778667, link = 86131768436965, list = 101699539545687, ["list-music"] = 88988800995482, lock = 119765975153029,
+	["log-out"] = 140299936053191, map = 131325044235094, ["map-pin"] = 137091405832737, minus = 95070996149109, monitor = 70520152532392,
+	move = 77028714324861, ["mouse-pointer"] = 113428527051320, music = 132132095360900, package = 106101842173393, palette = 127369887384101,
+	pause = 79610666871575, ["person-standing"] = 101118444346965, pickaxe = 111300940329486, play = 76386816441302, plus = 101123124881873,
+	power = 89331085993646, radar = 132868138496209, radio = 99420757373028, ["refresh-cw"] = 106497040962250, ["repeat"] = 88751041821881,
+	["repeat-1"] = 83172378763568, rocket = 109537053598807, save = 122894934359450, ["scan-eye"] = 109514269737059, search = 72296609649861,
+	send = 94849431195865, settings = 106205298246017, ["settings-2"] = 109485777305919, shield = 106509993556171, ["shield-check"] = 71867984579031,
+	shirt = 128162112866809, ["shopping-cart"] = 79435149356304, shuffle = 103735725549548, ["skip-back"] = 137660494219613,
+	["skip-forward"] = 121822124041513, skull = 101060850237115, ["sliders-horizontal"] = 125396339381135, sparkles = 105634041692696,
+	star = 72669221096319, ["swatch-book"] = 70990631477660, sword = 121406454377051, swords = 99199363807265, target = 121091323240554,
+	terminal = 102379915564176, ["toggle-right"] = 129483325318573, ["trash-2"] = 126010725826757, user = 114567720540659, users = 85332511060401,
+	["users-round"] = 103880524805720, video = 99411215690870, ["volume-2"] = 129861259578431, ["wand-sparkles"] = 115623066336607,
+	wifi = 104941258142372, wrench = 85345725497834, x = 116396312853810, zap = 109718589733073,
+}
+
+local Thumbs = {
+	asset = "rbxthumb://type=Asset&id=%d&w=150&h=150",
+	bundlethumbnail = "rbxthumb://type=BundleThumbnail&id=%d&w=150&h=150",
+	avatarheadshot = "rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150",
+	avatar = "rbxthumb://type=Avatar&id=%d&w=352&h=352",
+	avatarbust = "rbxthumb://type=AvatarBust&id=%d&w=150&h=150",
+	gameicon = "rbxthumb://type=GameIcon&id=%d&w=150&h=150",
+	gamepass = "rbxthumb://type=GamePass&id=%d&w=150&h=150",
+	badgeicon = "rbxthumb://type=BadgeIcon&id=%d&w=150&h=150",
+	outfit = "rbxthumb://type=Outfit&id=%d&w=150&h=150",
+	group = "rbxthumb://type=GroupIcon&id=%d&w=150&h=150",
+}
+
+local LocalAssets = {}
+
+local function localAsset(path)
+	local cached = LocalAssets[path]
+	if cached then return cached end
+	if type(isfile) ~= "function" or type(getcustomasset) ~= "function" then return nil end
+	local ok, result = pcall(function()
+		if isfile(path) then return getcustomasset(path) end
+		return nil
+	end)
+	if ok and type(result) == "string" and result ~= "" then
+		LocalAssets[path] = result
+		return result
+	end
+	return nil
+end
+
+local function resolveImage(source)
+	if type(source) == "number" then return "rbxassetid://" .. floor(source) end
+	if type(source) ~= "string" or source == "" then return "" end
+	if string.find(source, "://", 1, true) then return source end
+	if string.match(source, "^%d+$") then return "rbxassetid://" .. source end
+	local id = ImageIds[string.lower(source)]
+	if id then return "rbxassetid://" .. id end
+	return localAsset(source) or ""
+end
+
 local function makeIcon(parent, name, size, color, hole, props)
 	props = props or {}
 	local root = new("Frame", { Name = "Icon", Size = Offset(size, size), Position = props.Position, AnchorPoint = props.AnchorPoint, ZIndex = props.ZIndex }, parent)
@@ -623,9 +688,10 @@ local function makeIcon(parent, name, size, color, hole, props)
 		local image = new("ImageLabel", { Size = Dim2(1, 0, 1, 0), Image = name, BackgroundTransparency = 1, ZIndex = (props.ZIndex or root.ZIndex) + 1 }, root)
 		table.insert(icon.Parts, fallback)
 		table.insert(icon.Parts, image)
-	elseif type(name) == "string" and string.find(name, "rbxasset", 1, true) then
-		local image = new("ImageLabel", { Size = Dim2(1, 0, 1, 0), Image = name }, root)
-		bind(image, "ImageColor3", color)
+	elseif (type(name) == "number" or Icons[name] == nil) and resolveImage(name) ~= "" then
+		local source = resolveImage(name)
+		local image = new("ImageLabel", { Size = Dim2(1, 0, 1, 0), Image = source, ScaleType = Enum.ScaleType.Fit, ZIndex = props.ZIndex }, root)
+		if not string.find(source, "rbxthumb", 1, true) then bind(image, "ImageColor3", color) end
 		table.insert(icon.Parts, image)
 	else
 		local scale = size / 16
@@ -818,7 +884,7 @@ local function layoutSlots(item)
 		slot.Frame.Position = Dim2(1, -x - 1, 0, floor((Metrics.Row - slot.Height) / 2) + 1)
 		x += slot.Width
 	end
-	if item.Label then item.Label.Size = Dim2(1, -(x + Metrics.Gap), 0, Metrics.Row) end
+	if item.Label then item.Label.Size = Dim2(1, -(x + Metrics.Gap) - (item.LabelX or 0), 0, Metrics.Row) end
 end
 
 local function addSlot(item, frame, width, height, gap)
@@ -902,11 +968,47 @@ local function addInlineControls(section, item, options, name)
 	return keybind, color
 end
 
+local ICON_PAD = 18
+
+local function shiftLabel(text, amount)
+	text.Position = Offset(text.Position.X.Offset + amount, text.Position.Y.Offset)
+	text.Size = Dim2(text.Size.X.Scale, text.Size.X.Offset - amount, text.Size.Y.Scale, text.Size.Y.Offset)
+end
+
+local function attachItemIcon(item, source, object)
+	if item.IconObject then
+		item.IconObject.Root:Destroy()
+		item.IconObject = nil
+		if item.LabelX and item.Label then
+			shiftLabel(item.Label, -item.LabelX)
+			item.LabelX = nil
+		end
+	end
+	if source == nil or source == false or source == "" then return end
+	if item.Kind == "Button" then
+		local button = object and object.Instance
+		if not button then return end
+		item.IconObject = makeIcon(button, source, 14, "InactiveText", "Element", {
+			Position = Offset(9, floor((Metrics.ButtonH - 2 - 14) / 2)), ZIndex = 3,
+		})
+		return
+	end
+	if not item.Label then return end
+	item.LabelX = ICON_PAD
+	item.IconObject = makeIcon(item.Frame, source, 14, "InactiveText", "Background", {
+		Position = Offset(0, floor((Metrics.Row - 14) / 2)),
+	})
+	shiftLabel(item.Label, ICON_PAD)
+end
+
 local function extend(section, object, options, item)
 	local win = section.Window
 	local cover
 	item.Enabled = true
 	object.Item = object.Item or item
+	if options.Icon ~= nil then attachItemIcon(item, options.Icon, object) end
+
+	function object:SetIcon(source) attachItemIcon(item, source, object) end
 
 	function object:SetEnabled(value)
 		value = value ~= false
@@ -1123,12 +1225,13 @@ end
 function Section:Slider(options)
 	local item = self:_item(Metrics.SliderH, "Slider", options.Name)
 	local caption = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
+	item.Label = caption
 	local minimum, maximum = options.Min or 0, options.Max or 100
 	local decimals, suffix = options.Decimals or 0, options.Suffix or ""
 	local slider = { Value = minimum, Item = item, Callback = options.Callback }
 	local chip, chipText = makeChip(item.Frame, "", true, Metrics.ValueChipH)
 	chip.Position = Dim2(1, -1, 0, 0)
-	local apply, fit = fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap), 0, Metrics.Row) end)
+	local apply, fit = fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap) - (item.LabelX or 0), 0, Metrics.Row) end)
 	local track, fill, hit = makeTrack(item.Frame)
 	local knob = makeKnob(track)
 
@@ -1169,12 +1272,13 @@ end
 function Section:Progress(options)
 	local item = self:_item(Metrics.SliderH, "Progress", options.Name, false)
 	local caption = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
+	item.Label = caption
 	local minimum, maximum = options.Min or 0, options.Max or 100
 	local decimals, suffix = options.Decimals or 0, options.Suffix or ""
 	local progress = { Value = minimum, Item = item }
 	local chip, chipText = makeChip(item.Frame, "", true, Metrics.ValueChipH)
 	chip.Position = Dim2(1, -1, 0, 0)
-	fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap), 0, Metrics.Row) end)
+	fitChip(chip, chipText, 24, function(width) caption.Size = Dim2(1, -(width + Metrics.Gap) - (item.LabelX or 0), 0, Metrics.Row) end)
 	local _, fill, hit = makeTrack(item.Frame)
 	hit:Destroy()
 
@@ -1200,6 +1304,7 @@ end
 function Section:RangeSlider(options)
 	local item = self:_item(Metrics.SliderH, "Range Slider", options.Name)
 	local caption = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
+	item.Label = caption
 	local minimum, maximum = options.Min or 0, options.Max or 100
 	local decimals, suffix = options.Decimals or 0, options.Suffix or ""
 	local default = options.Default or { minimum, maximum }
@@ -1210,7 +1315,7 @@ function Section:RangeSlider(options)
 	local highWidth, lowWidth = 24, 24
 	local function layoutChips()
 		lowChip.Position = Dim2(1, -(highWidth + Metrics.ChipGap + 1), 0, 0)
-		caption.Size = Dim2(1, -(highWidth + lowWidth + Metrics.ChipGap + Metrics.Gap), 0, Metrics.Row)
+		caption.Size = Dim2(1, -(highWidth + lowWidth + Metrics.ChipGap + Metrics.Gap) - (item.LabelX or 0), 0, Metrics.Row)
 	end
 	local applyHigh, fitHigh = fitChip(highChip, highText, 24, function(width) highWidth = width; layoutChips() end)
 	local applyLow, fitLow = fitChip(lowChip, lowText, 24, function(width) lowWidth = width; layoutChips() end)
@@ -1471,7 +1576,7 @@ end
 
 function Section:Dropdown(options)
 	local item = self:_item(Metrics.DropdownH, "Dropdown", options.Name)
-	label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
+	item.Label = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
 	options.Y = Metrics.DropdownH - Metrics.InputH
 	local dropdown = buildDropdown(self.Window, item.Frame, options)
 	dropdown.Item = item
@@ -1576,6 +1681,495 @@ function Section:Listbox(options)
 	listbox:SetOptions(options.Options or {})
 	extend(self, listbox, options, item)
 	return listbox
+end
+
+local TOOL_H = 24
+local STATUS_H = 14
+
+local function normalizeEntry(entry)
+	if type(entry) == "string" then
+		if entry == "" then return nil end
+		return { Name = entry, Label = entry }
+	end
+	if type(entry) ~= "table" then return nil end
+	local name = entry.name or entry.Name or entry.label or entry.Label or entry.id or entry.Id
+	if name == nil then return nil end
+	name = tostring(name)
+	local id = tonumber(entry.id or entry.Id or entry.ID or entry.asset or entry.Asset or entry.assetid or entry.AssetId or entry.userid or entry.UserId)
+	local art = entry.image or entry.Image or entry.icon or entry.Icon or entry.art or entry.thumb or entry.Thumb
+	if type(art) ~= "string" and type(art) ~= "number" then art = nil end
+	return { Name = name, Label = tostring(entry.display or entry.Display or entry.label or entry.Label or name), Id = id, Art = art }
+end
+
+function Section:Gallery(options)
+	local win = self.Window
+	local multi = options.Multi == true
+	local height = math.clamp(floor(tonumber(options.Height) or 200), 90, 560)
+	local cell = math.clamp(floor(tonumber(options.Cell) or 76), 44, 220)
+	local gap = math.max(floor(tonumber(options.Gap) or 6), 2)
+	local searchable = options.Search ~= false
+	local buttons = type(options.Buttons) == "table" and options.Buttons or {}
+	local tools = options.Tools ~= false
+	local hasTools = tools or #buttons > 0
+	local thumbFormat = Thumbs[string.lower(tostring(options.Thumb or "Asset"))]
+
+	local searchY = Metrics.Row + 4
+	local gridY = searchable and (searchY + Metrics.InputH + 4) or searchY
+	local toolsY = gridY + height + 4
+	local statusY = hasTools and (toolsY + TOOL_H + 4) or toolsY
+	local item = self:_item(statusY + STATUS_H, "Gallery", options.Name)
+
+	local caption = label(item.Frame, { Text = options.Name or "Gallery", Truncate = Enum.TextTruncate.AtEnd })
+	item.Label = caption
+	local chip, chipText = makeChip(item.Frame, "", true, Metrics.ValueChipH)
+	chip.Position = Dim2(1, -1, 0, 0)
+	fitChip(chip, chipText, 24, function(width)
+		caption.Size = Dim2(1, -(width + Metrics.Gap) - (item.LabelX or 0), 0, Metrics.Row)
+	end)
+
+	local box
+	if searchable then
+		local field = new("Frame", {
+			Bg = "Element", Position = Offset(1, searchY + 1), Size = Dim2(1, -2, 0, Metrics.InputH - 2),
+			Radius = Metrics.Radius, Border = "Outline",
+		}, item.Frame)
+		addGradient(field)
+		makeIcon(field, "search", 14, "InactiveText", "Element", { Position = Offset(6, 5) })
+		box = new("TextBox", {
+			Fg = "Text", PlaceholderText = options.Placeholder or "Search", Text = "", TextSize = 13, ClearTextOnFocus = false,
+			Position = Offset(26, capOffset(Metrics.InputH - 2, 13)), Size = Dim2(1, -34, 0, 18),
+		}, field)
+		bind(box, "PlaceholderColor3", "InactiveText")
+		local stroke = field:FindFirstChildOfClass("UIStroke")
+		local focused = false
+		bind(stroke, "Color", function() return focused and Current.Accent or Current.Outline end)
+		box.Focused:Connect(function() focused = true; refresh(stroke) end)
+		box.FocusLost:Connect(function() focused = false; refresh(stroke) end)
+	end
+
+	local grid = new("ScrollingFrame", {
+		Bg = "Inline", Position = Offset(1, gridY + 1), Size = Dim2(1, -2, 0, height - 2), Radius = Metrics.Radius, Border = "Outline",
+		ScrollBarThickness = 2, ScrollBarImageTransparency = 0, CanvasSize = Offset(0, 0), ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, item.Frame)
+	bind(grid, "ScrollBarImageColor3", "Accent")
+	local empty = label(grid, {
+		Fg = "InactiveText", Text = options.Empty or "Nothing here yet", TextSize = 13, X = 10, Y = 2,
+		RowH = Metrics.ListRowH, Right = 8, ZIndex = 2,
+	})
+	empty.Visible = false
+
+	local status = label(item.Frame, { Fg = "InactiveText", Text = "", TextSize = 11, RowH = STATUS_H, Y = statusY, Truncate = Enum.TextTruncate.AtEnd })
+	local function setStatus(text) setText(status, text or "") end
+
+	local gallery = { Item = item, Callback = options.Callback, Multi = multi, Value = nil, Instance = grid }
+	local data, filtered, selected, pool = {}, {}, {}, {}
+	local current, query = nil, ""
+	local columns, cellW, pitch, poolSlots, scheduled = 1, cell, cell + 14 + gap, 0, false
+	local labelShift = capOffset(14, 11)
+	gallery.Data = data
+	if multi then gallery.Value = selected end
+
+	local function isSelected(name)
+		if multi then return selected[name] == true end
+		return current == name
+	end
+
+	local function paintCell(c, animated)
+		local preset = animated and "Fast" or false
+		refresh(c.Head, preset)
+		refresh(c.Stroke, preset)
+		refresh(c.Text, preset)
+		refresh(c.Shot, preset)
+		local on = c.Name ~= nil and isSelected(c.Name)
+		c.Mark.Visible = on
+		place(c.Shot, "ImageTransparency", on and 0 or (c.Warm and 0.06 or 0.2), animated, "Fast")
+	end
+
+	local function repaintAll(animated)
+		for _, c in pool do
+			if c.Name then paintCell(c, animated) end
+		end
+	end
+
+	local function selectedCount()
+		if not multi then return current and 1 or 0 end
+		local total = 0
+		for _ in selected do total += 1 end
+		return total
+	end
+
+	local function updateCount()
+		local shown, total = #filtered, #data
+		if shown ~= total then
+			setText(chipText, shown .. "/" .. total)
+		elseif multi then
+			setText(chipText, selectedCount() .. "/" .. total)
+		else
+			setText(chipText, tostring(total))
+		end
+	end
+
+	local function emit()
+		fire(gallery.Callback, gallery:Get())
+	end
+
+	local function pick(c)
+		if not c.Name then return end
+		if multi then
+			selected[c.Name] = (not selected[c.Name]) or nil
+		else
+			if current == c.Name then
+				if options.Reset then current = nil end
+			else
+				current = c.Name
+			end
+			gallery.Value = current
+		end
+		repaintAll(true)
+		updateCount()
+		emit()
+	end
+
+	local function imageOf(entry)
+		if entry.Art then return resolveImage(entry.Art) end
+		if thumbFormat and entry.Id and entry.Id > 0 then return string.format(thumbFormat, floor(entry.Id)) end
+		return ""
+	end
+
+	local function makeCell()
+		local c = { Warm = false }
+		local function on() return c.Name ~= nil and isSelected(c.Name) end
+		c.Head = new("Frame", {
+			Bg = function()
+				if on() then return Current.Element:Lerp(Current.Accent, 0.12) end
+				if c.Warm then return Current.HoveredElement end
+				return Current.Element
+			end,
+			Size = Offset(cellW, cellW + 14), Radius = Metrics.Radius, Visible = false,
+		}, grid)
+		c.Stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1 }, c.Head)
+		bind(c.Stroke, "Color", function() return on() and Current.Accent or Current.Outline end)
+		c.Shot = new("ImageLabel", {
+			Position = Offset(4, 4), Size = Offset(cellW - 8, cellW - 8), Image = "", ScaleType = Enum.ScaleType.Fit,
+			Radius = Metrics.SmallRadius, ZIndex = 2,
+		}, c.Head)
+		bind(c.Shot, "ImageColor3", function() return c.Blank and Current.InactiveText or Color3.new(1, 1, 1) end)
+		c.Text = label(c.Head, {
+			Text = "", TextSize = 11, X = 4, Right = 4, RowH = 14, Y = cellW - 3, ZIndex = 2, Truncate = Enum.TextTruncate.AtEnd,
+			Fg = function()
+				if on() or c.Warm then return Current.Text end
+				return Current.InactiveText
+			end,
+		})
+		c.Mark = new("Frame", {
+			Bg = "Accent", AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5), Size = Offset(14, 14), Radius = FULL, Visible = false, ZIndex = 4,
+		}, c.Head)
+		makeIcon(c.Mark, "check", 10, "Background", "Accent", { Position = Offset(2, 2), ZIndex = 5 })
+		c.Button = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 6 }, c.Head)
+
+		hoverable(c.Button, function()
+			c.Warm = true
+			paintCell(c, true)
+			if c.Name then setStatus(c.Label) end
+		end, function()
+			c.Warm = false
+			paintCell(c, true)
+			setStatus("")
+		end)
+		c.Button.MouseButton1Click:Connect(function()
+			if c.Skip then
+				c.Skip = nil
+				return
+			end
+			pick(c)
+		end)
+
+		if type(options.Context) == "function" then
+			local function openContext()
+				if not c.Name then return end
+				local point = c.Head.AbsolutePosition
+				task.spawn(options.Context, c.Name, gallery, point.X + c.Head.AbsoluteSize.X * 0.5, point.Y + 12, c.Head)
+			end
+			c.Button.MouseButton2Click:Connect(openContext)
+			c.Button.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.Touch then return end
+				local stamp = os.clock()
+				c.Hold = stamp
+				task.delay(0.35, function()
+					if c.Hold == stamp then
+						c.Hold = nil
+						c.Skip = true
+						openContext()
+					end
+				end)
+			end)
+			c.Button.InputChanged:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch then c.Hold = nil end
+			end)
+			c.Button.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch then c.Hold = nil end
+			end)
+		end
+
+		if type(options.Action) == "table" then
+			local act = new("TextButton", {
+				Bg = "Background", BackgroundTransparency = 0.2, Position = Offset(5, 5), Size = Offset(19, 19),
+				Radius = Metrics.Radius, Border = "Outline", ZIndex = 8,
+			}, c.Head)
+			interactive(act, "Background", "HoveredElement", "Inline")
+			makeIcon(act, options.Action.Icon or options.Action.icon or "sliders-horizontal", 12, "Text", "Background", {
+				AnchorPoint = Vec2(0.5, 0.5), Position = Dim2(0.5, 0, 0.5, 0), ZIndex = 9,
+			})
+			act.MouseButton1Click:Connect(function()
+				if not c.Name then return end
+				local callback = options.Action.Callback or options.Action.callback
+				if type(callback) == "function" then
+					local point = c.Head.AbsolutePosition
+					task.spawn(callback, c.Name, gallery, point.X + 22, point.Y + 20, c.Head)
+				end
+			end)
+		end
+		return c
+	end
+
+	local function applyMetrics()
+		local width = grid.AbsoluteSize.X
+		if width < 20 then width = trackWidth(win) end
+		width -= 10
+		local cols = math.max(floor((width + gap) / (cell + gap)), 1)
+		local size = math.max(floor((width - gap * (cols - 1)) / cols), 30)
+		if cols == columns and size == cellW then return end
+		columns, cellW = cols, size
+		pitch = cellW + 14 + gap
+		for _, c in pool do
+			c.Head.Size = Offset(cellW, cellW + 14)
+			c.Shot.Size = Offset(cellW - 8, cellW - 8)
+			c.Text.Position = Offset(4, cellW - 3 + labelShift)
+		end
+	end
+
+	local function render()
+		local count = #filtered
+		grid.CanvasSize = Offset(0, math.max(math.ceil(count / columns) * pitch - gap + 10, 0))
+		local top = grid.CanvasPosition.Y
+		local firstRow = math.max(floor((top - 5) / pitch), 0)
+		local lastRow = math.max(math.ceil((top + height - 7) / pitch), firstRow + 1)
+		local first, last = firstRow * columns + 1, math.min(lastRow * columns, count)
+		local slots = columns * math.max(lastRow - firstRow + 2, 3)
+		if slots ~= poolSlots then
+			poolSlots = slots
+			for _, c in pool do
+				c.Name = nil
+				c.Head.Visible = false
+			end
+		end
+		local seen = {}
+		for index = first, last do
+			local entry = filtered[index]
+			if entry then
+				local slot = ((index - 1) % slots) + 1
+				local c = pool[slot]
+				if not c then
+					c = makeCell()
+					pool[slot] = c
+				end
+				seen[slot] = true
+				local changed = c.Name ~= entry.Name
+				c.Name, c.Label = entry.Name, entry.Label
+				local row, col = floor((index - 1) / columns), (index - 1) % columns
+				c.Head.Position = Offset(5 + col * (cellW + gap), 5 + row * pitch)
+				if changed then
+					setText(c.Text, entry.Label)
+					local source = imageOf(entry)
+					c.Blank = source == ""
+					if c.Blank then source = resolveImage(options.Blank or "image") end
+					c.Shot.Image = source
+				end
+				c.Head.Visible = true
+				paintCell(c, false)
+			end
+		end
+		for slot, c in pool do
+			if not seen[slot] then
+				c.Name = nil
+				c.Head.Visible = false
+			end
+		end
+	end
+
+	local function schedule()
+		if scheduled then return end
+		scheduled = true
+		task.defer(function()
+			scheduled = false
+			applyMetrics()
+			render()
+		end)
+	end
+
+	local function applyFilter()
+		table.clear(filtered)
+		for _, entry in data do
+			if query == "" or string.find(string.lower(entry.Label), query, 1, true) or string.find(string.lower(entry.Name), query, 1, true) then
+				table.insert(filtered, entry)
+			end
+		end
+		empty.Visible = #filtered == 0
+		local limit = math.max(math.ceil(#filtered / math.max(columns, 1)) * pitch - (height - 2), 0)
+		grid.CanvasPosition = Vector2.new(0, math.min(grid.CanvasPosition.Y, limit))
+		updateCount()
+		schedule()
+	end
+
+	function gallery:Get()
+		if not multi then return current end
+		local list = {}
+		for _, entry in data do
+			if selected[entry.Name] then table.insert(list, entry.Name) end
+		end
+		return list
+	end
+
+	function gallery:Set(value, silent)
+		if multi then
+			table.clear(selected)
+			if type(value) == "table" then
+				for key, entry in value do
+					if entry == true and type(key) == "string" then
+						selected[key] = true
+					elseif type(entry) == "string" and entry ~= "" then
+						selected[entry] = true
+					end
+				end
+			elseif type(value) == "string" and value ~= "" then
+				for part in string.gmatch(tostring(value), "[^,]+") do
+					local trimmed = string.match(part, "^%s*(.-)%s*$")
+					if trimmed ~= "" then selected[trimmed] = true end
+				end
+			end
+		else
+			if type(value) == "table" then value = value.Name or value.name end
+			current = (type(value) == "string" and value ~= "") and value or nil
+			gallery.Value = current
+		end
+		repaintAll(true)
+		updateCount()
+		if not silent then emit() end
+	end
+
+	function gallery:SetDefault(value) gallery:Set(value, true) end
+
+	function gallery:SetData(list)
+		table.clear(data)
+		local seen = {}
+		if type(list) == "table" then
+			for _, raw in list do
+				local entry = normalizeEntry(raw)
+				if entry and not seen[entry.Name] then
+					seen[entry.Name] = true
+					table.insert(data, entry)
+				end
+			end
+		end
+		if multi then
+			for name in selected do
+				if not seen[name] then selected[name] = nil end
+			end
+		elseif current and not seen[current] then
+			current = nil
+			gallery.Value = nil
+		end
+		for _, c in pool do c.Name = nil end
+		applyFilter()
+	end
+
+	function gallery:Clear()
+		table.clear(selected)
+		current = nil
+		gallery.Value = multi and selected or nil
+		repaintAll(true)
+		updateCount()
+		emit()
+	end
+
+	function gallery:All()
+		if not multi then return end
+		for _, entry in filtered do selected[entry.Name] = true end
+		repaintAll(true)
+		updateCount()
+		emit()
+	end
+
+	function gallery:Refresh() applyFilter() end
+
+	function gallery:Values()
+		local list = {}
+		for index, entry in data do list[index] = entry.Name end
+		return list
+	end
+
+	function gallery:Search(text)
+		if box then box.Text = tostring(text or "") end
+	end
+
+	if hasTools then
+		local defs = {}
+		if multi then
+			table.insert(defs, { Icon = "check", Tip = "Select shown", Callback = function() gallery:All() end })
+			table.insert(defs, { Icon = "x", Tip = "Clear selection", Callback = function() gallery:Clear() end })
+		elseif tools then
+			table.insert(defs, { Icon = "x", Tip = "Clear selection", Callback = function() gallery:Clear() end })
+		end
+		if tools then
+			table.insert(defs, { Icon = "refresh-cw", Tip = "Reload list", Callback = function() gallery:Refresh() end })
+		end
+		for _, def in buttons do
+			if type(def) == "table" then table.insert(defs, def) end
+		end
+		local bar = new("Frame", { Position = Offset(1, toolsY), Size = Dim2(1, -2, 0, TOOL_H) }, item.Frame)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, bar)
+		local count = math.max(#defs, 1)
+		for index, def in defs do
+			local tool = new("TextButton", {
+				Size = Dim2(1 / count, -(6 * (count - 1)) / count, 1, 0), LayoutOrder = index,
+				Radius = Metrics.Radius, Border = "Outline", BackgroundTransparency = 0,
+			}, bar)
+			interactive(tool, "Element", "HoveredElement", "Inline")
+			addGradient(tool)
+			makeIcon(tool, def.Icon or def.icon or "circle-dot", 14, "InactiveText", "Element", {
+				AnchorPoint = Vec2(0.5, 0.5), Position = Dim2(0.5, 0, 0.5, 0), ZIndex = 2,
+			})
+			local tip = def.Tip or def.tip or def.Name or def.name
+			hoverable(tool, function()
+				if tip then setStatus(tip) end
+			end, function()
+				setStatus("")
+			end)
+			tool.MouseButton1Click:Connect(function()
+				local callback = def.Callback or def.callback
+				if type(callback) == "function" then task.spawn(callback, gallery) end
+			end)
+		end
+	end
+
+	if box then
+		box:GetPropertyChangedSignal("Text"):Connect(function()
+			local text = string.lower(string.match(box.Text, "^%s*(.-)%s*$") or "")
+			if text == query then return end
+			query = text
+			applyFilter()
+		end)
+	end
+	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(schedule)
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
+	table.insert(win.ResizeJobs, schedule)
+
+	gallery:SetData(options.List or options.Options or {})
+	if options.Default ~= nil then gallery:Set(options.Default, true) end
+	if options.Save == false then options.NoSave = true end
+	register(self, gallery, options, item)
+	schedule()
+	return gallery
 end
 
 function Section:_beginDrag()
@@ -3795,7 +4389,7 @@ function Window:Destroy()
 	self.Screen:Destroy()
 end
 
-local ixa = { Themes = Themes, Metrics = Metrics, Fonts = Fonts }
+local ixa = { Themes = Themes, Metrics = Metrics, Fonts = Fonts, ResolveImage = resolveImage, ImageIds = ImageIds, Thumbs = Thumbs }
 
 local LastWindow
 
