@@ -1,3 +1,4 @@
+-- чевхуй
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -23,7 +24,7 @@ local Metrics = {
 	Row = 16, HeaderH = 24, HeaderDescH = 40,
 	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
 	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
-	SidebarTop = 44, SidebarReserve = 44,
+	SidebarTop = 44, SidebarReserve = 44, FooterH = 22,
 	ChipH = 16, ValueChipH = 17, Swatch = 14, ChipGap = 2,
 }
 
@@ -842,7 +843,7 @@ function Column:Layout(animated)
 end
 
 function Column:ClampScroll()
-	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad * 2)))
+	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad - Metrics.FooterH)))
 end
 
 function Column:ScrollTo(y)
@@ -2699,14 +2700,17 @@ local function guiParent(screen)
 end
 
 function Window:Category(name)
+	self:_detachSettings()
 	local y = self.SidebarY + (self.SidebarHasTabs and Metrics.TabToCategory or 0)
 	label(self.TabList, { Fg = "InactiveText", Text = name, TextSize = 9, X = Metrics.Pad, RowH = 12, Y = y - 6 - Metrics.SidebarTop, W = 120 })
 	self.SidebarY = y
 	self.SidebarAfterCategory = true
+	self:_attachSettings()
 	self:_fitSidebar()
 end
 
 function Window:Tab(options)
+	self:_detachSettings()
 	local y = self.SidebarY + (self.SidebarAfterCategory and Metrics.CategoryToTab or Metrics.TabPitch)
 	self.SidebarAfterCategory, self.SidebarHasTabs = false, true
 	self.SidebarY = y
@@ -2751,8 +2755,11 @@ function Window:Tab(options)
 	hoverable(button, function() hovering = true; paint() end, function() hovering = false; paint() end)
 	button.MouseButton1Click:Connect(function() self:SelectTab(tab) end)
 	table.insert(self.Tabs, tab)
+	self:_attachSettings()
 	self:_fitSidebar()
-	if not self.CurrentTab then self:SelectTab(tab, true) end
+	if not self.CurrentTab or (self.SettingsTab and self.CurrentTab == self.SettingsTab and #self.Tabs == 2 and tab ~= self.SettingsTab) then
+		self:SelectTab(tab, true)
+	end
 	return tab
 end
 
@@ -4053,6 +4060,8 @@ local function writeAutoload(name)
 end
 
 function Window:BuildSettings(tab)
+	if self.SettingsBuilt then return end
+	self.SettingsBuilt = true
 	local selected
 	local saved = readAutoload()
 	local autoloadOn, autoloadName = saved ~= nil, saved
@@ -4141,6 +4150,57 @@ function Window:BuildSettings(tab)
 			if self:LoadConfig(saved) then self:Notify(('Autoloaded "%s".'):format(saved)) end
 		end)
 	end
+end
+
+-- The Settings tab is created automatically and always stays the last tab in the sidebar,
+-- even if the script adds more tabs/categories after it.
+function Window:_detachSettings()
+	local tab, snap = self.SettingsTab, self.SettingsSnapshot
+	if not tab or not snap then return end
+	self.SidebarY, self.SidebarAfterCategory, self.SidebarHasTabs = snap.Y, snap.After, snap.Has
+	local index = table.find(self.Tabs, tab)
+	if index then table.remove(self.Tabs, index) end
+end
+
+function Window:_attachSettings()
+	local tab = self.SettingsTab
+	if not tab then return end
+	self.SettingsSnapshot = { Y = self.SidebarY, After = self.SidebarAfterCategory, Has = self.SidebarHasTabs }
+	local y = self.SidebarY + (self.SidebarAfterCategory and Metrics.CategoryToTab or Metrics.TabPitch)
+	self.SidebarAfterCategory, self.SidebarHasTabs, self.SidebarY = false, true, y
+	tab.Y = y - Metrics.TabH / 2
+	tab.Button.Position = Offset(Metrics.Pad, tab.Y - Metrics.SidebarTop)
+	table.insert(self.Tabs, tab)
+	if self.CurrentTab == tab then
+		place(self.Indicator, "Position", Offset(Metrics.Pad + 1, tab.Y + 1 - Metrics.SidebarTop), false)
+	end
+	self:_fitSidebar()
+end
+
+local function tabIsEmpty(tab)
+	for _, column in tab.Columns do
+		if #column.Sections > 0 then return false end
+	end
+	return true
+end
+
+function Window:_ensureSettings()
+	if self.SettingsBuilt or not self.Screen or not self.Screen.Parent then return end
+	-- the script made its own empty "Settings" tab: fill it instead of creating a duplicate
+	local taken = false
+	for _, existing in self.Tabs do
+		if tostring(existing.Name):lower() == "settings" then
+			if tabIsEmpty(existing) then
+				self:BuildSettings(existing)
+				return
+			end
+			taken = true
+		end
+	end
+	local snapshot = { Y = self.SidebarY, After = self.SidebarAfterCategory, Has = self.SidebarHasTabs }
+	local tab = self:Tab({ Name = taken and "Menu Settings" or "Settings", Icon = "settings" })
+	self.SettingsTab, self.SettingsSnapshot = tab, snapshot
+	self:BuildSettings(tab)
 end
 
 function Window:_buildWatermark(options)
@@ -4477,9 +4537,21 @@ function ixa.new(options)
 	win:_updateSeasonalDecorations(win.ThemeName)
 	new("Frame", { Name = "CornerPatch", Bg = "Tab", Size = Dim2(0, 12, 1, 0) }, win.ContentBack)
 	win.Pages = new("Frame", {
-		Name = "Pages", Position = Offset(0, Metrics.Pad), Size = Dim2(1, 0, 1, -Metrics.Pad * 2), ClipsDescendants = true,
+		Name = "Pages", Position = Offset(0, Metrics.Pad), Size = Dim2(1, 0, 1, -(Metrics.Pad + Metrics.FooterH)), ClipsDescendants = true,
 	}, content)
 	win.Veil = new("Frame", { Bg = "Tab", BackgroundTransparency = 1, Size = Dim2(1, 0, 1, 0), ZIndex = 5 }, win.Pages)
+
+	-- beta notice at the very bottom of the menu
+	do
+		local footer = new("Frame", { Name = "BetaNotice", Position = Dim2(0, 0, 1, -Metrics.FooterH), Size = Dim2(1, 0, 0, Metrics.FooterH), ZIndex = 6 }, content)
+		local text = label(footer, {
+			Fg = "InactiveText", TextSize = 10, RowH = Metrics.FooterH, ZIndex = 7,
+			Text = "Beta version · This script is in beta testing. Bugs and issues will be fixed.",
+			Truncate = Enum.TextTruncate.AtEnd,
+		})
+		text.TextXAlignment = Enum.TextXAlignment.Center
+		win.BetaNotice = footer
+	end
 
 	win.DragLayer = new("Frame", { Name = "Drag", Size = Dim2(1, 0, 1, 0), ZIndex = 30 }, screen)
 	win.Popups = new("Frame", { Name = "Popups", Size = Dim2(1, 0, 1, 0), ZIndex = 40 }, screen)
@@ -4638,6 +4710,7 @@ function ixa.new(options)
 	win.Watermark.Visible, win.Hotkeys.Visible = false, false
 	task.defer(function()
 		if win.Screen.Parent == nil then return end
+		win:_ensureSettings()
 		win:SetVisible(true)
 		win:SetOverlayVisible(win.Watermark, true)
 	end)
