@@ -1,4 +1,4 @@
--- тест чего-то там мне похуй крч 
+-- тест хуков блять
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1248,14 +1248,18 @@ end
 
 function Column:Layout(animated)
 	local y = 0
+	local hasVisible = false
 	for _, section in self.Sections do
-		section.Y = y
-		if not section.Dragging and not section.Dropping then
-			place(section.Root, "Position", Offset(0, y), animated, "Settle")
+		if section.Root.Visible then
+			section.Y = y
+			if not section.Dragging and not section.Dropping then
+				place(section.Root, "Position", Offset(0, y), animated, "Settle")
+			end
+			y += section.TotalH + Metrics.SectionGap
+			hasVisible = true
 		end
-		y += section.TotalH + Metrics.SectionGap
 	end
-	self.ContentH = math.max(0, y - Metrics.SectionGap)
+	self.ContentH = math.max(0, y - (hasVisible and Metrics.SectionGap or 0))
 	self.Scroll.CanvasSize = Offset(0, self.ContentH)
 	self:ClampScroll()
 end
@@ -7087,6 +7091,38 @@ ixa.notify = function(_, options)
 	})
 end
 
+local legacyHookStore = type(getgenv) == "function" and getgenv().__ixaLegacyHooks or nil
+if type(legacyHookStore) ~= "table" then
+	legacyHookStore = {}
+end
+if type(getgenv) == "function" then
+	getgenv().__ixaLegacyHooks = legacyHookStore
+end
+local legacyHooks = {}
+function ixa:hook(key, valueType, serialize, deserialize)
+	if type(key) ~= "string" or type(serialize) ~= "function" or type(deserialize) ~= "function" then
+		return false
+	end
+	legacyHooks[key] = { Type = valueType, Save = serialize, Load = deserialize }
+	local saved = legacyHookStore[key]
+	if saved ~= nil then
+		pcall(deserialize, saved)
+	end
+	return true
+end
+function ixa:unhook(key)
+	local hook = legacyHooks[key]
+	if not hook then
+		return false
+	end
+	local ok, value = pcall(hook.Save)
+	if ok and value ~= nil then
+		legacyHookStore[key] = value
+	end
+	legacyHooks[key] = nil
+	return true
+end
+
 ixa.window = function(options)
 	options = options or {}
 	local win = ixa.new({ Title = options.name or options.Name or "ixa script", MenuKey = options.bind })
@@ -7126,17 +7162,28 @@ ixa.window = function(options)
 				legacyControl(control)
 				if args.Option or args.options then
 					local optionSection = self.__tab:section({
-						Name = (args.name or args.Name or "toggle") .. " options",
+						Name = (args.name or args.Name or "toggle") .. " setting",
 						side = args.Position or "left",
 					})
-					optionSection.Root.Visible = control.Value
-					local onChanged = control.Callback
-					control.Callback = function(value)
-						optionSection.Root.Visible = value
-						if onChanged then
-							onChanged(value)
-						end
-					end
+					optionSection.Root.Visible = false
+					local dots = Instance.new("TextButton")
+					dots.Name = "AddOption"
+					dots.BackgroundTransparency = 1
+					dots.Size = UDim2.fromOffset(23, 22)
+					dots.AnchorPoint = Vector2.new(1, 0.5)
+					dots.Position = UDim2.new(1, -35, 0.5, 0)
+					dots.Text = "⋯"
+					dots.TextSize = 18
+					dots.TextColor3 = Color3.fromRGB(163, 149, 186)
+					dots.AutoButtonColor = false
+					dots.ZIndex = control.Item.Frame.ZIndex + 2
+					dots.Parent = control.Item.Frame
+					dots.MouseButton1Click:Connect(function()
+						optionSection.Root.Visible = not optionSection.Root.Visible
+						optionSection.Column:Layout(true)
+						dots.TextColor3 = optionSection.Root.Visible and Color3.fromRGB(203, 179, 255)
+							or Color3.fromRGB(163, 149, 186)
+					end)
 					control.options = optionSection
 				end
 				return control
