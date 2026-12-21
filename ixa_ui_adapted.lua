@@ -1,4 +1,3 @@
--- нотифай тест нига
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -2018,17 +2017,13 @@ local function buildDropdown(win, parent, options)
 	})
 	makeIcon(input, "layout", 14, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5) })
 
-	local panel = new(
-		"TextButton",
-		{
-			Bg = "Background",
-			BackgroundTransparency = 1,
-			Radius = Metrics.Radius,
-			Visible = false,
-			Size = Offset(10, 0),
-		},
-		win.Dropdowns
-	)
+	local panel = new("TextButton", {
+		Bg = "Background",
+		BackgroundTransparency = 1,
+		Radius = Metrics.Radius,
+		Visible = false,
+		Size = Offset(10, 0),
+	}, win.Dropdowns)
 	local panelStroke =
 		new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1, Transparency = 1 }, panel)
 	bind(panelStroke, "Color", "Outline")
@@ -7128,7 +7123,7 @@ ixa.window = function(options)
 					Tooltip = args.tooltip or args.Tooltip,
 				})
 				legacyControl(control)
-				if args.Option then
+				if args.Option or args.options then
 					local optionSection = self.__tab:section({
 						Name = (args.name or args.Name or "toggle") .. " options",
 						side = args.Position or "left",
