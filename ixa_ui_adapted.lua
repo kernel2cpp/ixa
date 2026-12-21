@@ -1,3 +1,4 @@
+-- нотифай тест нига
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1003,42 +1004,30 @@ end
 
 local function makeIcon(parent, name, size, color, hole, props)
 	props = props or {}
-	local root = new(
-		"Frame",
-		{
-			Name = "Icon",
-			Size = Offset(size, size),
-			Position = props.Position,
-			AnchorPoint = props.AnchorPoint,
-			ZIndex = props.ZIndex,
-		},
-		parent
-	)
+	local root = new("Frame", {
+		Name = "Icon",
+		Size = Offset(size, size),
+		Position = props.Position,
+		AnchorPoint = props.AnchorPoint,
+		ZIndex = props.ZIndex,
+	}, parent)
 	local icon = { Root = root, Parts = {} }
 	if type(name) == "string" and string.find(name, "https://", 1, true) == 1 then
-		local fallback = new(
-			"TextLabel",
-			{
-				Text = "✦",
-				TextSize = size * 0.82,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextYAlignment = Enum.TextYAlignment.Center,
-				Size = Dim2(1, 0, 1, 0),
-				ZIndex = props.ZIndex,
-			},
-			root
-		)
+		local fallback = new("TextLabel", {
+			Text = "✦",
+			TextSize = size * 0.82,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = Dim2(1, 0, 1, 0),
+			ZIndex = props.ZIndex,
+		}, root)
 		bind(fallback, "TextColor3", color)
-		local image = new(
-			"ImageLabel",
-			{
-				Size = Dim2(1, 0, 1, 0),
-				Image = name,
-				BackgroundTransparency = 1,
-				ZIndex = (props.ZIndex or root.ZIndex) + 1,
-			},
-			root
-		)
+		local image = new("ImageLabel", {
+			Size = Dim2(1, 0, 1, 0),
+			Image = name,
+			BackgroundTransparency = 1,
+			ZIndex = (props.ZIndex or root.ZIndex) + 1,
+		}, root)
 		table.insert(icon.Parts, fallback)
 		table.insert(icon.Parts, image)
 	elseif (type(name) == "number" or Icons[name] == nil) and resolveImage(name) ~= "" then
@@ -2019,22 +2008,25 @@ local function buildDropdown(win, parent, options)
 	bind(stroke, "Color", function()
 		return dropdown.Open and Current.Accent or Current.Outline
 	end)
-	local value = label(
-		input,
-		{
-			Fg = "InactiveText",
-			TextSize = 13,
-			X = 7,
-			RowH = Metrics.InputH - 2,
-			Right = 28,
-			Truncate = Enum.TextTruncate.AtEnd,
-		}
-	)
+	local value = label(input, {
+		Fg = "InactiveText",
+		TextSize = 13,
+		X = 7,
+		RowH = Metrics.InputH - 2,
+		Right = 28,
+		Truncate = Enum.TextTruncate.AtEnd,
+	})
 	makeIcon(input, "layout", 14, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5) })
 
 	local panel = new(
 		"TextButton",
-		{ Bg = "Background", BackgroundTransparency = 1, Radius = Metrics.Radius, Visible = false, Size = Offset(10, 0) },
+		{
+			Bg = "Background",
+			BackgroundTransparency = 1,
+			Radius = Metrics.Radius,
+			Visible = false,
+			Size = Offset(10, 0),
+		},
 		win.Dropdowns
 	)
 	local panelStroke =
@@ -2043,18 +2035,15 @@ local function buildDropdown(win, parent, options)
 	local list =
 		new("ScrollingFrame", { Size = Dim2(1, 0, 1, 0), ScrollBarThickness = 0, CanvasSize = Offset(0, 0) }, panel)
 	local rows, panelH, flipped = {}, 0, false
-	local emptyText = label(
-		panel,
-		{
-			Fg = "InactiveText",
-			Text = options.Empty or "No options",
-			TextSize = 13,
-			X = 9,
-			RowH = Metrics.ListRowH,
-			Right = 8,
-			TextTransparency = 1,
-		}
-	)
+	local emptyText = label(panel, {
+		Fg = "InactiveText",
+		Text = options.Empty or "No options",
+		TextSize = 13,
+		X = 9,
+		RowH = Metrics.ListRowH,
+		Right = 8,
+		TextTransparency = 1,
+	})
 	dropdown.Reveal = 0
 
 	local function isSelected(option)
@@ -2295,17 +2284,13 @@ end
 function Section:Button(options)
 	local item = self:_item(Metrics.ButtonH, "Button", options.Name)
 	local win = self.Window
-	local button = new(
-		"TextButton",
-		{
-			Position = Offset(1, 1),
-			Size = Dim2(1, -2, 0, Metrics.ButtonH - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-			BackgroundTransparency = 0,
-		},
-		item.Frame
-	)
+	local button = new("TextButton", {
+		Position = Offset(1, 1),
+		Size = Dim2(1, -2, 0, Metrics.ButtonH - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+		BackgroundTransparency = 0,
+	}, item.Frame)
 	interactive(button, "Element", "HoveredElement", "Inline")
 	addGradient(button)
 	local _, setWidth =
@@ -2323,17 +2308,13 @@ end
 
 function Section:Textbox(options)
 	local item = self:_item(Metrics.InputH, "Textbox", options.Name or options.Placeholder)
-	local frame = new(
-		"Frame",
-		{
-			Bg = "Element",
-			Position = Offset(1, 1),
-			Size = Dim2(1, -2, 0, Metrics.InputH - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-		},
-		item.Frame
-	)
+	local frame = new("Frame", {
+		Bg = "Element",
+		Position = Offset(1, 1),
+		Size = Dim2(1, -2, 0, Metrics.InputH - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+	}, item.Frame)
 	addGradient(frame)
 	local box = new("TextBox", {
 		Fg = "Text",
@@ -2385,18 +2366,15 @@ function Section:Listbox(options)
 	}, item.Frame)
 	local listbox = { Options = {}, Value = nil, Item = item, Callback = options.Callback }
 	local rows = {}
-	local emptyText = label(
-		frame,
-		{
-			Fg = "InactiveText",
-			Text = options.Empty or "Nothing here yet",
-			TextSize = 13,
-			X = 10,
-			Y = 2,
-			RowH = Metrics.ListRowH,
-			Right = 8,
-		}
-	)
+	local emptyText = label(frame, {
+		Fg = "InactiveText",
+		Text = options.Empty or "Nothing here yet",
+		TextSize = 13,
+		X = 10,
+		Y = 2,
+		RowH = Metrics.ListRowH,
+		Right = 8,
+	})
 
 	local function paint(animated)
 		local preset = animated and "Fast" or false
@@ -2595,17 +2573,14 @@ function Section:Gallery(options)
 	})
 	empty.Visible = false
 
-	local status = label(
-		item.Frame,
-		{
-			Fg = "InactiveText",
-			Text = "",
-			TextSize = 11,
-			RowH = STATUS_H,
-			Y = statusY,
-			Truncate = Enum.TextTruncate.AtEnd,
-		}
-	)
+	local status = label(item.Frame, {
+		Fg = "InactiveText",
+		Text = "",
+		TextSize = 11,
+		RowH = STATUS_H,
+		Y = statusY,
+		Truncate = Enum.TextTruncate.AtEnd,
+	})
 	local function setStatus(text)
 		setText(status, text or "")
 	end
@@ -3122,15 +3097,11 @@ function Section:Gallery(options)
 			end
 		end
 		local bar = new("Frame", { Position = Offset(1, toolsY), Size = Dim2(1, -2, 0, TOOL_H) }, item.Frame)
-		new(
-			"UIListLayout",
-			{
-				FillDirection = Enum.FillDirection.Horizontal,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 6),
-			},
-			bar
-		)
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}, bar)
 		local count = math.max(#defs, 1)
 		for index, def in defs do
 			local tool = new("TextButton", {
@@ -3329,17 +3300,14 @@ function Tab:Section(options)
 	local icon = makeIcon(header, options.Icon or "cube", 16, titleColor, "Tab")
 	local title = label(header, { Text = options.Name, X = 27, Fg = titleColor, Truncate = Enum.TextTruncate.AtEnd })
 	if options.Description then
-		label(
-			header,
-			{
-				Fg = "InactiveText",
-				Text = options.Description,
-				TextSize = 11,
-				RowH = 14,
-				Y = 18,
-				Truncate = Enum.TextTruncate.AtEnd,
-			}
-		)
+		label(header, {
+			Fg = "InactiveText",
+			Text = options.Description,
+			TextSize = 11,
+			RowH = 14,
+			Y = 18,
+			Truncate = Enum.TextTruncate.AtEnd,
+		})
 	end
 	local section
 	local card = new("Frame", {
@@ -3947,18 +3915,15 @@ end
 function Window:Category(name)
 	self:_detachSettings()
 	local y = self.SidebarY + (self.SidebarHasTabs and Metrics.TabToCategory or 0)
-	label(
-		self.TabList,
-		{
-			Fg = "InactiveText",
-			Text = name,
-			TextSize = 9,
-			X = Metrics.Pad,
-			RowH = 12,
-			Y = y - 6 - Metrics.SidebarTop,
-			W = 120,
-		}
-	)
+	label(self.TabList, {
+		Fg = "InactiveText",
+		Text = name,
+		TextSize = 9,
+		X = Metrics.Pad,
+		RowH = 12,
+		Y = y - 6 - Metrics.SidebarTop,
+		W = 120,
+	})
 	self.SidebarY = y
 	self.SidebarAfterCategory = true
 	self:_attachSettings()
@@ -3973,15 +3938,11 @@ function Window:Tab(options)
 
 	local tab =
 		setmetatable({ Window = self, Name = options.Name, Y = y - Metrics.TabH / 2, OnSelect = options.OnSelect }, Tab)
-	local button = new(
-		"TextButton",
-		{
-			Position = Offset(Metrics.Pad, tab.Y - Metrics.SidebarTop),
-			Size = Offset(Metrics.TabW, Metrics.TabH),
-			ZIndex = 2,
-		},
-		self.TabList
-	)
+	local button = new("TextButton", {
+		Position = Offset(Metrics.Pad, tab.Y - Metrics.SidebarTop),
+		Size = Offset(Metrics.TabW, Metrics.TabH),
+		ZIndex = 2,
+	}, self.TabList)
 	tab.Button = button
 	local hovering = false
 	local isActive = function()
@@ -3994,18 +3955,15 @@ function Window:Tab(options)
 		return isActive() and Current.Inline or Current.Background
 	end
 	tab.Icon = makeIcon(button, options.Icon or "cube", 16, color, hole, { Position = Offset(6, 6) })
-	tab.Label = label(
-		button,
-		{
-			Text = options.Name,
-			X = 33,
-			TextSize = 13,
-			RowH = Metrics.TabH,
-			Fg = color,
-			Right = 6,
-			Truncate = Enum.TextTruncate.AtEnd,
-		}
-	)
+	tab.Label = label(button, {
+		Text = options.Name,
+		X = 33,
+		TextSize = 13,
+		RowH = Metrics.TabH,
+		Fg = color,
+		Right = 6,
+		Truncate = Enum.TextTruncate.AtEnd,
+	})
 	tab.LabelY = tab.Label.Position.Y.Offset
 
 	tab.Page = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 1, 0), Visible = false }, self.Pages)
@@ -4024,17 +3982,13 @@ function Window:Tab(options)
 			Column
 		)
 		local function edge(position, rotation)
-			local frame = new(
-				"Frame",
-				{
-					Bg = "Tab",
-					BackgroundTransparency = 1,
-					Position = position,
-					Size = Offset(self.ColumnW, 14),
-					ZIndex = 4,
-				},
-				tab.Page
-			)
+			local frame = new("Frame", {
+				Bg = "Tab",
+				BackgroundTransparency = 1,
+				Position = position,
+				Size = Offset(self.ColumnW, 14),
+				ZIndex = 4,
+			}, tab.Page)
 			new("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(1, 0) }, frame)
 			return frame
 		end
@@ -4204,17 +4158,13 @@ local function makeIxaCard(parent, name, width, height, padding, gap, order)
 end
 
 local function makeIxaKeyboard(parent, size, order)
-	local root = new(
-		"Frame",
-		{
-			Name = "KeyboardIcon",
-			Size = Offset(size, size),
-			BackgroundTransparency = 1,
-			LayoutOrder = order,
-			ZIndex = 904,
-		},
-		parent
-	)
+	local root = new("Frame", {
+		Name = "KeyboardIcon",
+		Size = Offset(size, size),
+		BackgroundTransparency = 1,
+		LayoutOrder = order,
+		ZIndex = 904,
+	}, parent)
 	local shell = new("Frame", {
 		Name = "Shell",
 		AnchorPoint = Vec2(0.5, 0.5),
@@ -4550,18 +4500,14 @@ local function buildHalloweenIcon(parent, kind, x, y, index)
 end
 
 local function buildHalloweenWeb(parent)
-	local web = new(
-		"Frame",
-		{
-			Name = "Spiderweb",
-			AnchorPoint = Vec2(1, 0),
-			Position = Dim2(1, -2, 0, 2),
-			Size = Offset(88, 88),
-			BackgroundTransparency = 1,
-			ZIndex = 34,
-		},
-		parent
-	)
+	local web = new("Frame", {
+		Name = "Spiderweb",
+		AnchorPoint = Vec2(1, 0),
+		Position = Dim2(1, -2, 0, 2),
+		Size = Offset(88, 88),
+		BackgroundTransparency = 1,
+		ZIndex = 34,
+	}, parent)
 	local color, origin = RGB(166, 153, 184), Vec2(88, 0)
 	local rays = { Vec2(8, 0), Vec2(34, 3), Vec2(66, 16), Vec2(87, 42), Vec2(86, 77) }
 	local function line(x1, y1, x2, y2, alpha, width)
@@ -4608,32 +4554,24 @@ function Window:_buildSeasonalDecorations()
 		ZIndex = -1,
 	}, self.Root)
 	self.SeasonFX = fx
-	local winterFx = new(
-		"Frame",
-		{
-			Name = "WinterLayer",
-			Size = Dim2(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Active = false,
-			Selectable = false,
-			ZIndex = 30,
-			Visible = false,
-		},
-		fx
-	)
-	local halloweenFx = new(
-		"Frame",
-		{
-			Name = "HalloweenLayer",
-			Size = Dim2(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Active = false,
-			Selectable = false,
-			ZIndex = 31,
-			Visible = false,
-		},
-		fx
-	)
+	local winterFx = new("Frame", {
+		Name = "WinterLayer",
+		Size = Dim2(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Active = false,
+		Selectable = false,
+		ZIndex = 30,
+		Visible = false,
+	}, fx)
+	local halloweenFx = new("Frame", {
+		Name = "HalloweenLayer",
+		Size = Dim2(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Active = false,
+		Selectable = false,
+		ZIndex = 31,
+		Visible = false,
+	}, fx)
 	self.WinterFader, self.HalloweenFader = newFader(winterFx), newFader(halloweenFx)
 	self.SeasonSnow, self.SeasonLights, self.SeasonGhosts, self.GarlandSegments = {}, {}, {}, {}
 	self.ThemeNodes, self.ThemeLines = {}, {}
@@ -5300,34 +5238,26 @@ function Window:_buildKeybindMenu()
 	local half = (inner - gap) / 2
 	local frame, body, controls = self:_popupFrame(width, pad * 2 + rowH * 2 + gap)
 	local menu = { Frame = frame, Fader = newFader(frame), Target = nil }
-	local pill = new(
-		"Frame",
-		{
-			Bg = "Accent",
-			Size = Offset(half - 2, rowH - 2),
-			Position = Offset(pad + half + gap + 1, pad + 1),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-		},
-		body
-	)
+	local pill = new("Frame", {
+		Bg = "Accent",
+		Size = Offset(half - 2, rowH - 2),
+		Position = Offset(pad + half + gap + 1, pad + 1),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+	}, body)
 	addGradient(pill)
 	local onToggle = new("TextButton", { Position = Offset(pad, pad), Size = Offset(half, rowH), ZIndex = 2 }, body)
 	centeredLabel(onToggle, half, { Text = "On Toggle", RowH = rowH })
 	local onHold =
 		new("TextButton", { Position = Offset(pad + half + gap, pad), Size = Offset(half, rowH), ZIndex = 2 }, body)
 	centeredLabel(onHold, half, { Text = "On Hold", RowH = rowH })
-	local reset = new(
-		"TextButton",
-		{
-			Position = Offset(pad + 1, pad + rowH + gap + 1),
-			Size = Offset(inner - 2, rowH - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-			BackgroundTransparency = 0,
-		},
-		body
-	)
+	local reset = new("TextButton", {
+		Position = Offset(pad + 1, pad + rowH + gap + 1),
+		Size = Offset(inner - 2, rowH - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+		BackgroundTransparency = 0,
+	}, body)
 	interactive(reset, "Element")
 	addGradient(reset)
 	table.insert(controls, onToggle)
@@ -5377,54 +5307,38 @@ function Window:_buildPicker()
 	local picker =
 		{ Frame = frame, Fader = newFader(frame), Target = nil, H = 0, S = 0, V = 1, Alpha = 0, Dragging = false }
 
-	local sv = new(
-		"Frame",
-		{
-			BackgroundTransparency = 0,
-			Position = Offset(pad + 1, pad + 1),
-			Size = Offset(svW - 2, svH - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-		},
-		body
-	)
-	local white = new(
-		"Frame",
-		{
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = Dim2(1, 0, 1, 0),
-			Radius = Metrics.Radius,
-		},
-		sv
-	)
+	local sv = new("Frame", {
+		BackgroundTransparency = 0,
+		Position = Offset(pad + 1, pad + 1),
+		Size = Offset(svW - 2, svH - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+	}, body)
+	local white = new("Frame", {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = Dim2(1, 0, 1, 0),
+		Radius = Metrics.Radius,
+	}, sv)
 	new("UIGradient", { Transparency = NumberSequence.new(0, 1) }, white)
-	local black = new(
-		"Frame",
-		{
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			Size = Dim2(1, 0, 1, 0),
-			Radius = Metrics.Radius,
-		},
-		sv
-	)
+	local black = new("Frame", {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		Size = Dim2(1, 0, 1, 0),
+		Radius = Metrics.Radius,
+	}, sv)
 	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0) }, black)
 
 	local function ringKnob(parent)
 		local size = Metrics.PickerKnob
-		local knob = new(
-			"Frame",
-			{
-				Name = "Knob",
-				BackgroundTransparency = 0,
-				AnchorPoint = Vec2(0.5, 0.5),
-				Size = Offset(size, size),
-				Radius = FULL,
-				ZIndex = 3,
-			},
-			parent
-		)
+		local knob = new("Frame", {
+			Name = "Knob",
+			BackgroundTransparency = 0,
+			AnchorPoint = Vec2(0.5, 0.5),
+			Size = Offset(size, size),
+			Radius = FULL,
+			ZIndex = 3,
+		}, parent)
 		local ring = new("UIStroke", { Thickness = 2 }, knob)
 		bind(ring, "Color", "Text")
 		addShadow(knob, "PickerKnob")
@@ -5440,18 +5354,14 @@ function Window:_buildPicker()
 		return clamp01((position - origin - INSET) / (length - INSET * 2))
 	end
 
-	local hue = new(
-		"Frame",
-		{
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Position = Offset(pad * 2 + svW + 1, pad + 1),
-			Size = Offset(barW - 2, svH - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-		},
-		body
-	)
+	local hue = new("Frame", {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = Offset(pad * 2 + svW + 1, pad + 1),
+		Size = Offset(barW - 2, svH - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+	}, body)
 	local keys = {}
 	for index = 0, 6 do
 		table.insert(keys, ColorSequenceKeypoint.new(index / 6, Color3.fromHSV((index / 6) % 1, 1, 1)))
@@ -5459,41 +5369,29 @@ function Window:_buildPicker()
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(keys) }, hue)
 	local hueKnob = ringKnob(hue)
 
-	local alphaBar = new(
-		"Frame",
-		{
-			Bg = "Background",
-			Position = Offset(pad + 1, alphaY + 1),
-			Size = Offset(width - pad * 2 - 2, barW - 2),
-			Radius = Metrics.Radius,
-			Border = "Outline",
-		},
-		body
-	)
-	local alphaClip = new(
-		"CanvasGroup",
-		{
-			Name = "AlphaClip",
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = Dim2(1, 0, 1, 0),
-			Radius = Metrics.Radius,
-		},
-		alphaBar
-	)
+	local alphaBar = new("Frame", {
+		Bg = "Background",
+		Position = Offset(pad + 1, alphaY + 1),
+		Size = Offset(width - pad * 2 - 2, barW - 2),
+		Radius = Metrics.Radius,
+		Border = "Outline",
+	}, body)
+	local alphaClip = new("CanvasGroup", {
+		Name = "AlphaClip",
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = Dim2(1, 0, 1, 0),
+		Radius = Metrics.Radius,
+	}, alphaBar)
 	for column = 0, 48 do
 		for row = 0, 2 do
 			if (column + row) % 2 == 1 then
-				new(
-					"Frame",
-					{
-						BackgroundTransparency = 0,
-						BackgroundColor3 = RGB(190, 190, 190),
-						Position = Offset(column * 4, row * 4),
-						Size = Offset(4, 4),
-					},
-					alphaClip
-				)
+				new("Frame", {
+					BackgroundTransparency = 0,
+					BackgroundColor3 = RGB(190, 190, 190),
+					Position = Offset(column * 4, row * 4),
+					Size = Offset(4, 4),
+				}, alphaClip)
 			end
 		end
 	end
@@ -5608,17 +5506,13 @@ function Window:_buildSearch()
 		modal,
 		{ Text = "Search", TextSize = 14, Weight = Enum.FontWeight.SemiBold, X = pad * 2, Y = pad + 2, RowH = 20 }
 	)
-	local field = new(
-		"Frame",
-		{
-			Bg = "Inline",
-			Position = Offset(pad * 2 + 1, 43),
-			Size = Offset(width - pad * 4 - 2, 34),
-			Radius = Metrics.PillRadius,
-			Border = "Outline",
-		},
-		modal
-	)
+	local field = new("Frame", {
+		Bg = "Inline",
+		Position = Offset(pad * 2 + 1, 43),
+		Size = Offset(width - pad * 4 - 2, 34),
+		Radius = Metrics.PillRadius,
+		Border = "Outline",
+	}, modal)
 	makeIcon(field, "search", 14, "InactiveText", "Inline", { Position = Offset(10, 10) })
 	local box = new("TextBox", {
 		Fg = "Text",
@@ -5689,44 +5583,34 @@ function Window:_buildSearch()
 		}, results)
 		NoFade[frame] = true
 		local row = { Frame = frame, Y = y, Retired = false }
-		row.Bar = new(
-			"Frame",
-			{
-				Bg = "Accent",
-				BackgroundTransparency = 1,
-				Position = Offset(4, 8),
-				Size = Offset(3, 28),
-				Radius = Metrics.SmallRadius,
-			},
-			frame
-		)
-		row.Name = label(
-			frame,
-			{
-				Text = name,
-				TextSize = 13,
-				X = 14,
-				Y = 5,
-				RowH = 18,
-				TextTransparency = 1,
-				Right = 10,
-				Truncate = Enum.TextTruncate.AtEnd,
-			}
-		)
-		row.Sub = label(
-			frame,
-			{
-				Fg = "InactiveText",
-				Text = sub,
-				TextSize = 11,
-				X = 14,
-				Y = 22,
-				RowH = 16,
-				TextTransparency = 1,
-				Right = 10,
-				Truncate = Enum.TextTruncate.AtEnd,
-			}
-		)
+		row.Bar = new("Frame", {
+			Bg = "Accent",
+			BackgroundTransparency = 1,
+			Position = Offset(4, 8),
+			Size = Offset(3, 28),
+			Radius = Metrics.SmallRadius,
+		}, frame)
+		row.Name = label(frame, {
+			Text = name,
+			TextSize = 13,
+			X = 14,
+			Y = 5,
+			RowH = 18,
+			TextTransparency = 1,
+			Right = 10,
+			Truncate = Enum.TextTruncate.AtEnd,
+		})
+		row.Sub = label(frame, {
+			Fg = "InactiveText",
+			Text = sub,
+			TextSize = 11,
+			X = 14,
+			Y = 22,
+			RowH = 16,
+			TextTransparency = 1,
+			Right = 10,
+			Truncate = Enum.TextTruncate.AtEnd,
+		})
 		hoverable(frame, function()
 			animate(frame, "BackgroundTransparency", 0.4, "Fast")
 		end, function()
@@ -6348,19 +6232,15 @@ function Window:_buildWatermark(options)
 			NumberSequenceKeypoint.new(1, 0.9),
 		})
 		gradient.Parent = glow
-		local topLine = new(
-			"Frame",
-			{
-				Name = "GlowLine",
-				AnchorPoint = Vec2(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 1),
-				Size = Dim2(1, -14, 0, 1),
-				Bg = "Gradient",
-				BackgroundTransparency = 0.7,
-				ZIndex = 903,
-			},
-			card
-		)
+		local topLine = new("Frame", {
+			Name = "GlowLine",
+			AnchorPoint = Vec2(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 1),
+			Size = Dim2(1, -14, 0, 1),
+			Bg = "Gradient",
+			BackgroundTransparency = 0.7,
+			ZIndex = 903,
+		}, card)
 		local lineGradient = Instance.new("UIGradient")
 		lineGradient.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
@@ -6368,17 +6248,13 @@ function Window:_buildWatermark(options)
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		lineGradient.Parent = topLine
-		local body = new(
-			"Frame",
-			{
-				Name = "Body",
-				Size = Offset(0, 30),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundTransparency = 1,
-				ZIndex = 904,
-			},
-			card
-		)
+		local body = new("Frame", {
+			Name = "Body",
+			Size = Offset(0, 30),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			ZIndex = 904,
+		}, card)
 		local inset = Instance.new("UIPadding")
 		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, horizontalPadding), UDim.new(0, horizontalPadding)
 		inset.Parent = body
@@ -6452,18 +6328,14 @@ function Window:_buildWatermark(options)
 			{ Name = "Divider", Size = Offset(14, 16), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 906 },
 			infoBody
 		)
-		local line = new(
-			"Frame",
-			{
-				AnchorPoint = Vec2(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = Offset(1, 16),
-				Bg = "Gradient",
-				BackgroundTransparency = 0.62,
-				ZIndex = 906,
-			},
-			holder
-		)
+		local line = new("Frame", {
+			AnchorPoint = Vec2(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = Offset(1, 16),
+			Bg = "Gradient",
+			BackgroundTransparency = 0.62,
+			ZIndex = 906,
+		}, holder)
 		local fade = Instance.new("UIGradient")
 		fade.Rotation = 90
 		fade.Transparency = NumberSequence.new({
@@ -6605,18 +6477,14 @@ function Window:_buildHotkeys()
 			NumberSequenceKeypoint.new(1, 0.9),
 		})
 		gradient.Parent = glow
-		local line = new(
-			"Frame",
-			{
-				AnchorPoint = Vec2(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 1),
-				Size = Dim2(1, -14, 0, 1),
-				Bg = "Gradient",
-				BackgroundTransparency = 0.7,
-				ZIndex = 903,
-			},
-			card
-		)
+		local line = new("Frame", {
+			AnchorPoint = Vec2(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 1),
+			Size = Dim2(1, -14, 0, 1),
+			Bg = "Gradient",
+			BackgroundTransparency = 0.7,
+			ZIndex = 903,
+		}, card)
 		local lineGradient = Instance.new("UIGradient")
 		lineGradient.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
@@ -6624,17 +6492,13 @@ function Window:_buildHotkeys()
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		lineGradient.Parent = line
-		local body = new(
-			"Frame",
-			{
-				Name = "Body",
-				Size = Offset(0, height),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundTransparency = 1,
-				ZIndex = 904,
-			},
-			card
-		)
+		local body = new("Frame", {
+			Name = "Body",
+			Size = Offset(0, height),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			ZIndex = 904,
+		}, card)
 		local inset = Instance.new("UIPadding")
 		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, horizontalPadding), UDim.new(0, horizontalPadding)
 		inset.Parent = body
@@ -6798,16 +6662,13 @@ function ixa.new(options)
 		globalEnv.__ixaWindow = win
 	end
 
-	local screen = new(
-		"ScreenGui",
-		{
-			Name = "IxaScript",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-			DisplayOrder = 100,
-		}
-	)
+	local screen = new("ScreenGui", {
+		Name = "IxaScript",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 100,
+	})
 	guiParent(screen)
 	win.Screen = screen
 	ScreenRef = screen
@@ -6847,30 +6708,22 @@ function ixa.new(options)
 		ElasticBehavior = Enum.ElasticBehavior.Never,
 	}, sidebar)
 	win.SidebarTarget = 0
-	win.Indicator = new(
-		"Frame",
-		{
-			Bg = "Inline",
-			Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2),
-			Radius = Metrics.PillRadius,
-			Border = "Outline",
-			Visible = false,
-		},
-		win.TabList
-	)
+	win.Indicator = new("Frame", {
+		Bg = "Inline",
+		Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2),
+		Radius = Metrics.PillRadius,
+		Border = "Outline",
+		Visible = false,
+	}, win.TabList)
 	do
 		local function edge(position, rotation)
-			local frame = new(
-				"Frame",
-				{
-					Bg = "Background",
-					BackgroundTransparency = 1,
-					Position = position,
-					Size = Offset(Metrics.SidebarW - 1, 14),
-					ZIndex = 4,
-				},
-				sidebar
-			)
+			local frame = new("Frame", {
+				Bg = "Background",
+				BackgroundTransparency = 1,
+				Position = position,
+				Size = Offset(Metrics.SidebarW - 1, 14),
+				ZIndex = 4,
+			}, sidebar)
 			new("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(1, 0) }, frame)
 			return frame
 		end
@@ -6908,18 +6761,14 @@ function ixa.new(options)
 	end)
 
 	new("Frame", { Bg = "Outline", Position = Offset(Metrics.SidebarW, 0), Size = Dim2(0, 1, 1, 0) }, root)
-	win.ContentBack = new(
-		"Frame",
-		{
-			Name = "ContentBack",
-			Bg = "Tab",
-			Position = Offset(Metrics.ContentX, 0),
-			Size = Dim2(1, -Metrics.ContentX, 1, 0),
-			Radius = Metrics.WindowRadius,
-			ZIndex = -2,
-		},
-		root
-	)
+	win.ContentBack = new("Frame", {
+		Name = "ContentBack",
+		Bg = "Tab",
+		Position = Offset(Metrics.ContentX, 0),
+		Size = Dim2(1, -Metrics.ContentX, 1, 0),
+		Radius = Metrics.WindowRadius,
+		ZIndex = -2,
+	}, root)
 	local content =
 		new("Frame", { Position = Offset(Metrics.ContentX, 0), Size = Dim2(1, -Metrics.ContentX, 1, 0) }, root)
 	win.Content = content
@@ -6935,16 +6784,12 @@ function ixa.new(options)
 
 	-- beta notice at the very bottom of the menu
 	do
-		local footer = new(
-			"Frame",
-			{
-				Name = "BetaNotice",
-				Position = Dim2(0, 0, 1, -Metrics.FooterH),
-				Size = Dim2(1, 0, 0, Metrics.FooterH),
-				ZIndex = 6,
-			},
-			content
-		)
+		local footer = new("Frame", {
+			Name = "BetaNotice",
+			Position = Dim2(0, 0, 1, -Metrics.FooterH),
+			Size = Dim2(1, 0, 0, Metrics.FooterH),
+			ZIndex = 6,
+		}, content)
 		local text = label(footer, {
 			Fg = "InactiveText",
 			TextSize = 10,
@@ -7228,6 +7073,22 @@ local function legacySide(position)
 		return 2
 	end
 	return 1
+end
+
+ixa.notify = function(_, options)
+	options = options or {}
+	if type(options) == "string" then
+		options = { text = options }
+	end
+	local win = LastWindow
+	if not win then
+		return false
+	end
+	return win:Notify({
+		Text = options.text or options.Text or options.content or options.title or options.Title or "",
+		Type = options.type or options.Type or "info",
+		Icon = options.icon or options.Icon,
+	})
 end
 
 ixa.window = function(options)
