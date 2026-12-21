@@ -1,4 +1,3 @@
--- тест хуков блять
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -7166,6 +7165,7 @@ ixa.window = function(options)
 						side = args.Position or "left",
 					})
 					optionSection.Root.Visible = false
+					local win = self.__tab.Window
 					local dots = Instance.new("TextButton")
 					dots.Name = "AddOption"
 					dots.BackgroundTransparency = 1
@@ -7173,15 +7173,65 @@ ixa.window = function(options)
 					dots.AnchorPoint = Vector2.new(1, 0.5)
 					dots.Position = UDim2.new(1, -35, 0.5, 0)
 					dots.Text = "⋯"
-					dots.TextSize = 18
+					dots.TextSize = 20
+					dots.FontFace = Font.new(INTER, Enum.FontWeight.Bold)
+					dots.TextStrokeTransparency = 0.2
+					dots.TextStrokeColor3 = Color3.fromRGB(163, 149, 186)
 					dots.TextColor3 = Color3.fromRGB(163, 149, 186)
 					dots.AutoButtonColor = false
 					dots.ZIndex = control.Item.Frame.ZIndex + 2
 					dots.Parent = control.Item.Frame
+					optionSection.__optionDots = dots
+					local function closeOption(sectionToClose)
+						if not sectionToClose then
+							return
+						end
+						sectionToClose.Root.Visible = false
+						if sectionToClose.Root.Parent ~= sectionToClose.Column.Scroll then
+							sectionToClose.Root.Parent = sectionToClose.Column.Scroll
+							sectionToClose.Root.Size = Dim2(1, 0, 0, sectionToClose.TotalH)
+							sectionToClose.Column:Layout(false)
+						end
+						for object, originalZ in sectionToClose.__optionZIndexes or {} do
+							if object.Parent then
+								object.ZIndex = originalZ
+							end
+						end
+						sectionToClose.__optionZIndexes = nil
+						if sectionToClose.__optionDots and sectionToClose.__optionDots.Parent then
+							sectionToClose.__optionDots.TextColor3 = Color3.fromRGB(163, 149, 186)
+						end
+					end
 					dots.MouseButton1Click:Connect(function()
-						optionSection.Root.Visible = not optionSection.Root.Visible
-						optionSection.Column:Layout(true)
-						dots.TextColor3 = optionSection.Root.Visible and Color3.fromRGB(203, 179, 255)
+						if win.ActiveLegacyOptionSection == optionSection then
+							closeOption(optionSection)
+							win.ActiveLegacyOptionSection = nil
+						else
+							closeOption(win.ActiveLegacyOptionSection)
+							optionSection.Column:Layout(true)
+							optionSection.Root.Parent = win.Popups
+							optionSection.Root.Visible = true
+							local width = math.max(180, optionSection.Column.Scroll.AbsoluteSize.X)
+							optionSection.Root.Size = Offset(width, optionSection.TotalH)
+							local zIndexes = { [optionSection.Root] = optionSection.Root.ZIndex }
+							optionSection.Root.ZIndex += 40
+							for _, object in optionSection.Root:GetDescendants() do
+								if object:IsA("GuiObject") then
+									zIndexes[object] = object.ZIndex
+									object.ZIndex += 40
+								end
+							end
+							optionSection.__optionZIndexes = zIndexes
+							local point, size = dots.AbsolutePosition, dots.AbsoluteSize
+							optionSection.Root.Position = win:_clamped(
+								optionSection.Root,
+								point.X + size.X + Metrics.Gap,
+								point.Y + size.Y / 2 - optionSection.TotalH / 2
+							)
+							win.ActiveLegacyOptionSection = optionSection
+						end
+						dots.TextColor3 = (win.ActiveLegacyOptionSection == optionSection)
+							and Color3.fromRGB(203, 179, 255)
 							or Color3.fromRGB(163, 149, 186)
 					end)
 					control.options = optionSection
@@ -7425,3 +7475,5 @@ ixa.window = function(options)
 end
 
 return ixa
+
+
