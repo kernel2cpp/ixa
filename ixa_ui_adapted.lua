@@ -1,3 +1,4 @@
+-- тест чего-то там мне похуй крч 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -7298,6 +7299,54 @@ ixa.window = function(options)
 				return self:clone(args)
 			end
 			return section
+		end
+		function tab:sub(options)
+			options = options or {}
+			return self.Window:tab({
+				name = options.name or options.Name or "SUB",
+				icon = options.icon or options.Icon,
+				tip = options.tip or options.Tip,
+			})
+		end
+		function tab:setopen(value)
+			if value == false then
+				return self.Window:SelectTab(self)
+			end
+			return self.Window:SelectTab(self)
+		end
+		function tab:gallery(args)
+			args = args or {}
+			local section = self:section({
+				Name = args.name or args.Name or "LIST",
+				Icon = args.icon or args.Icon,
+				Position = args.side or args.Position,
+			})
+			local gallery = section:gallery(args)
+			gallery.setdata = function(object, value)
+				return object:SetData(value)
+			end
+			gallery.setdefault = function(object, value)
+				return object:SetDefault(value)
+			end
+			gallery.set = function(object, value, silent)
+				return object:Set(value, silent)
+			end
+			gallery.get = function(object)
+				return object:Get()
+			end
+			gallery.refresh = function(object)
+				return object:Refresh()
+			end
+			gallery.clear = function(object)
+				return object:Clear()
+			end
+			gallery.all = function(object)
+				return object:All()
+			end
+			gallery.search = function(object, value)
+				return object:Search(value)
+			end
+			return gallery
 		end
 		function tab:color(args)
 			args = args or {}
