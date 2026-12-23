@@ -1,4 +1,3 @@
--- чевхуй
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -5768,6 +5767,12 @@ function Window:SetVisible(visible)
 	local generation = self.VisibilityGeneration
 	self.VisibilityTransition = true
 	self:CloseFloating()
+	if not visible then
+		local optionSection = self.ActiveLegacyOptionSection
+		if optionSection and optionSection.Close then
+			optionSection:Close()
+		end
+	end
 	self.ModalButton.Visible = visible
 	local baseScale = self.ResponsiveScale or 1
 	if not self.Scale.Parent then
@@ -7202,13 +7207,42 @@ ixa.window = function(options)
 					dots.ZIndex = control.Item.Frame.ZIndex + 2
 					dots.Parent = control.Item.Frame
 					optionSection.__optionDots = dots
-					local function closeOption(sectionToClose)
+					local function closeOption(sectionToClose, animated)
 						if not sectionToClose then
 							return
 						end
+						if animated and sectionToClose.Root.Visible and sectionToClose.Root.Parent ~= sectionToClose.Column.Scroll then
+							if sectionToClose.__optionClosing then
+								return
+							end
+							sectionToClose.__optionClosing = true
+							if win.ActiveLegacyOptionSection == sectionToClose then
+								win.ActiveLegacyOptionSection = nil
+							end
+							if sectionToClose.__optionDots and sectionToClose.__optionDots.Parent then
+								sectionToClose.__optionDots.TextColor3 = Color3.fromRGB(163, 149, 186)
+							end
+							local targetPosition = sectionToClose.__optionTargetPosition or sectionToClose.Root.Position
+							if sectionToClose.__optionScale then
+								animate(sectionToClose.__optionScale, "Scale", 0.94, "Fast")
+							end
+							animate(sectionToClose.Root, "Position", targetPosition + Offset(0, 7), "Fast", {
+								Done = function()
+									if sectionToClose.__optionClosing then
+										sectionToClose.__optionClosing = false
+										closeOption(sectionToClose, false)
+									end
+								end,
+							})
+							return
+						end
+						sectionToClose.__optionClosing = false
 						snap(sectionToClose.Root, "Position", sectionToClose.Root.Position)
 						if sectionToClose.__optionScale then
 							snap(sectionToClose.__optionScale, "Scale", 1)
+						end
+						if win.ActiveLegacyOptionSection == sectionToClose then
+							win.ActiveLegacyOptionSection = nil
 						end
 						sectionToClose.Root.Visible = false
 						if sectionToClose.Root.Parent ~= sectionToClose.Column.Scroll then
@@ -7226,12 +7260,18 @@ ixa.window = function(options)
 							sectionToClose.__optionDots.TextColor3 = Color3.fromRGB(163, 149, 186)
 						end
 					end
+					function optionSection:Close()
+						closeOption(self, true)
+					end
 					dots.MouseButton1Click:Connect(function()
 						if win.ActiveLegacyOptionSection == optionSection then
-							closeOption(optionSection)
+							closeOption(optionSection, true)
 							win.ActiveLegacyOptionSection = nil
 						else
-							closeOption(win.ActiveLegacyOptionSection)
+							if optionSection.__optionClosing then
+								closeOption(optionSection, false)
+							end
+							closeOption(win.ActiveLegacyOptionSection, true)
 							optionSection.Column:Layout(true)
 							optionSection.Root.Parent = win.Popups
 							local width = math.max(180, optionSection.Column.Scroll.AbsoluteSize.X)
@@ -7251,6 +7291,8 @@ ixa.window = function(options)
 								point.X + size.X + Metrics.Gap,
 								point.Y + size.Y / 2 - optionSection.TotalH / 2
 							)
+							optionSection.__optionTargetPosition = targetPosition
+							optionSection.__optionClosing = false
 							optionSection.__optionScale.Scale = 0.94
 							optionSection.Root.Position = targetPosition + Offset(0, 7)
 							optionSection.Root.Visible = true
