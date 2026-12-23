@@ -1,3 +1,4 @@
+-- чевхуй
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -4604,7 +4605,8 @@ function Window:_buildSeasonalDecorations()
 			VY = math.sin(angle) * speed,
 		})
 	end
-	for index = 1, 150 do
+	local lineCount = UserInputService.TouchEnabled and 96 or 150
+	for index = 1, lineCount do
 		table.insert(
 			self.ThemeLines,
 			new("Frame", {
@@ -4743,7 +4745,10 @@ function Window:_updateThemeNetwork(dt)
 	local size = network.AbsoluteSize / scale
 	local width, height = math.max(size.X, 1), math.max(size.Y, 1)
 	local nodes, pool = self.ThemeNodes, self.ThemeLines
-	local active = math.clamp(math.floor(width * height / 8500), 18, #nodes)
+	local touchDevice = UserInputService.TouchEnabled
+	local density = touchDevice and 13000 or 8500
+	local maxNodes = math.min(touchDevice and 28 or 42, #nodes)
+	local active = math.clamp(math.floor(width * height / density), 18, maxNodes)
 	local maxDist = math.clamp(math.sqrt(width * height / active) * 1.45, 90, 190)
 	for index, node in nodes do
 		local on = index <= active
@@ -4766,8 +4771,14 @@ function Window:_updateThemeNetwork(dt)
 	end
 	local used, total, limit = 0, #pool, maxDist * maxDist
 	for i = 1, active - 1 do
+		if used >= total then
+			break
+		end
 		local a = nodes[i]
 		for j = i + 1, active do
+			if used >= total then
+				break
+			end
 			local b = nodes[j]
 			local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
 			local squared = dx * dx + dy * dy
@@ -4798,7 +4809,12 @@ function Window:_stepSeasonalDecorations(dt)
 	end
 	self.SeasonClock += dt
 	local clock = self.SeasonClock
-	self:_updateThemeNetwork(dt)
+	self.ThemeNetworkClock = (self.ThemeNetworkClock or 0) + dt
+	local networkInterval = UserInputService.TouchEnabled and (1 / 12) or (1 / 20)
+	if self.ThemeNetworkClock >= networkInterval then
+		self:_updateThemeNetwork(self.ThemeNetworkClock)
+		self.ThemeNetworkClock %= networkInterval
+	end
 	if self.ThemeName == "Winter" then
 		for _, snow in self.SeasonSnow do
 			local index = snow:GetAttribute("SnowIndex")
@@ -7165,6 +7181,10 @@ ixa.window = function(options)
 						side = args.Position or "left",
 					})
 					optionSection.Root.Visible = false
+					local optionScale = Instance.new("UIScale")
+					optionScale.Name = "OptionPopupScale"
+					optionScale.Parent = optionSection.Root
+					optionSection.__optionScale = optionScale
 					local win = self.__tab.Window
 					local dots = Instance.new("TextButton")
 					dots.Name = "AddOption"
@@ -7185,6 +7205,10 @@ ixa.window = function(options)
 					local function closeOption(sectionToClose)
 						if not sectionToClose then
 							return
+						end
+						snap(sectionToClose.Root, "Position", sectionToClose.Root.Position)
+						if sectionToClose.__optionScale then
+							snap(sectionToClose.__optionScale, "Scale", 1)
 						end
 						sectionToClose.Root.Visible = false
 						if sectionToClose.Root.Parent ~= sectionToClose.Column.Scroll then
@@ -7210,7 +7234,6 @@ ixa.window = function(options)
 							closeOption(win.ActiveLegacyOptionSection)
 							optionSection.Column:Layout(true)
 							optionSection.Root.Parent = win.Popups
-							optionSection.Root.Visible = true
 							local width = math.max(180, optionSection.Column.Scroll.AbsoluteSize.X)
 							optionSection.Root.Size = Offset(width, optionSection.TotalH)
 							local zIndexes = { [optionSection.Root] = optionSection.Root.ZIndex }
@@ -7223,11 +7246,16 @@ ixa.window = function(options)
 							end
 							optionSection.__optionZIndexes = zIndexes
 							local point, size = dots.AbsolutePosition, dots.AbsoluteSize
-							optionSection.Root.Position = win:_clamped(
+							local targetPosition = win:_clamped(
 								optionSection.Root,
 								point.X + size.X + Metrics.Gap,
 								point.Y + size.Y / 2 - optionSection.TotalH / 2
 							)
+							optionSection.__optionScale.Scale = 0.94
+							optionSection.Root.Position = targetPosition + Offset(0, 7)
+							optionSection.Root.Visible = true
+							animate(optionSection.Root, "Position", targetPosition, "Smooth")
+							animate(optionSection.__optionScale, "Scale", 1, "Settle")
 							win.ActiveLegacyOptionSection = optionSection
 						end
 						dots.TextColor3 = (win.ActiveLegacyOptionSection == optionSection)
