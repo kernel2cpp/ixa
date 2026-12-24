@@ -1,3 +1,5 @@
+-- чевхуй
+
 if not LPH_OBFUSCATED then
 	local a = function() end
 	local g = getgenv and getgenv() or _G
