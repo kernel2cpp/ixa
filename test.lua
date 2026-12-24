@@ -129,13 +129,7 @@ do
 			end
 		end
 
-		pcall(function()
-			local lp = game:GetService("Players").LocalPlayer
-
-			if lp then
-				lp:Kick(msg)
-			end
-		end)
+		warn("[shkey] " .. tostring(e))
 	end
 
 	function shkey.bind(fn)
