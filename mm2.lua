@@ -6078,6 +6078,10 @@ function Window:CloseFloating()
 		self.OpenDropdown:Toggle(false)
 	end
 	self:ClosePopup()
+	local optionSection = self.ActiveLegacyOptionSection
+	if optionSection and optionSection.Close then
+		optionSection:Close()
+	end
 end
 
 function Window:ClosePopup()
@@ -8097,6 +8101,16 @@ function ixa.new(options)
 				end
 				if win.ActivePopup and not overDropdown and not inside(win.ActivePopup.Frame, point, 6) then
 					win:ClosePopup()
+				end
+				local optionSection = win.ActiveLegacyOptionSection
+				if optionSection and not optionSection.__optionClosing then
+					local overOption = inside(optionSection.Root, point, 4)
+						or (optionSection.__optionDots and inside(optionSection.__optionDots, point))
+						or overDropdown
+						or (win.ActivePopup and inside(win.ActivePopup.Frame, point, 6))
+					if not overOption then
+						optionSection:Close()
+					end
 				end
 			end
 			local listening = win.Listening
