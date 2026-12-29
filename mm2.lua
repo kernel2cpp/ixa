@@ -6239,17 +6239,6 @@ function Window:_updateTooltip(dt)
 	end
 end
 
-function Window:ExportConfig()
-	return self:_serialize()
-end
-
-function Window:ImportConfig(json)
-	if type(json) ~= "string" or json == "" then
-		return false
-	end
-	return (pcall(self._deserialize, self, json))
-end
-
 function Window:_applySize(width, height)
 	self.Width, self.Height = width, height
 	self.ColumnW = (width - Metrics.ContentX - Metrics.Pad * 3) / 2
@@ -7006,134 +6995,562 @@ function Window:Toggle()
 	self:SetVisible(not self.Visible)
 end
 
-local ConfigMemory = {}
-local function configPath(name)
-	return "ixa/" .. name .. ".json"
-end
+-- ============================================================================
+-- Config system (self-contained)
+--  * file functions are captured once at load, so later changes to the globals don't affect it
+--  * the settings tab and autoload talk to ConfigCore directly, not to overridable Window methods
+--  * every setting is applied in its own pcall, in creation order; one bad value never aborts a load
+--  * settings whose control doesn't exist yet are kept pending and applied the moment it is created
+--  * saves are verified by reading the file back, the previous version is kept as .bak
+--  * old flat configs (ixa/<name>.json) still load
+-- ============================================================================
+local ConfigCore = {}
+do
+	local clone = type(clonefunction) == "function" and clonefunction or function(f)
+		return f
+	end
+	local function grab(f)
+		if type(f) ~= "function" then
+			return nil
+		end
+		local ok, copy = pcall(clone, f)
+		return ok and copy or f
+	end
+	local fs = {
+		isfile = grab(isfile),
+		isfolder = grab(isfolder),
+		listfiles = grab(listfiles),
+		readfile = grab(readfile),
+		writefile = grab(writefile),
+		makefolder = grab(makefolder),
+		delfile = grab(delfile),
+	}
+	local encodeJSON, decodeJSON = HttpService.JSONEncode, HttpService.JSONDecode
 
-function Window:_serialize()
-	local data = {}
-	for flag, object in self.Flags do
-		local value = object.Value
+	local ROOT, AUTOLOAD, VERSION = "ixa", "ixa/autoload.txt", 2
+	local Memory, AutoloadMemory = {}, nil
+
+	local function call(fn, ...)
+		if not fn then
+			return false
+		end
+		return pcall(fn, ...)
+	end
+
+	local function exists(path)
+		local ok, result = call(fs.isfile, path)
+		return ok and result == true
+	end
+
+	local function ensureRoot()
+		if not fs.makefolder then
+			return
+		end
+		local ok, result = call(fs.isfolder, ROOT)
+		if not (ok and result == true) then
+			call(fs.makefolder, ROOT)
+		end
+	end
+
+	local function pathOf(name)
+		return ROOT .. "/" .. name .. ".json"
+	end
+
+	local function readText(path)
+		if not (fs.readfile and exists(path)) then
+			return nil
+		end
+		local ok, text = call(fs.readfile, path)
+		if ok and type(text) == "string" then
+			return text
+		end
+		return nil
+	end
+
+	function ConfigCore.clean(name)
+		if type(name) ~= "string" then
+			return nil
+		end
+		name = string.gsub(name, '[%c<>:"/\\|%?%*]', "")
+		name = string.match(name, "^%s*(.-)%s*$")
+		name = string.gsub(name, "[%. ]+$", "")
+		if name == "" or #name > 48 or string.lower(name) == "autoload" then
+			return nil
+		end
+		return name
+	end
+
+	-- keeps creation order of every flag so configs are applied in a stable order
+	function ConfigCore.attach(win)
+		local order, seq = {}, 0
+		win.FlagOrder = order
+		setmetatable(win.Flags, {
+			__newindex = function(flags, flag, object)
+				rawset(flags, flag, object)
+				if object == nil then
+					return
+				end
+				seq += 1
+				order[flag] = seq
+				local pending = win.ConfigPending
+				if pending and pending[flag] ~= nil then
+					local value = pending[flag]
+					pending[flag] = nil
+					task.defer(function()
+						ConfigCore.applyOne(win, flag, value)
+					end)
+				end
+			end,
+		})
+	end
+
+	local function sortedFlags(win)
+		local list = {}
+		for flag in win.Flags do
+			table.insert(list, flag)
+		end
+		local order = win.FlagOrder or {}
+		table.sort(list, function(a, b)
+			local oa, ob = order[a] or math.huge, order[b] or math.huge
+			if oa ~= ob then
+				return oa < ob
+			end
+			return a < b
+		end)
+		return list
+	end
+
+	---------------------------------------------------------------- encoding
+	local function encode(object)
+		if type(object) ~= "table" then
+			return nil
+		end
 		if object.Proxy then
-			value = object.Proxy.Get()
-		elseif object.Swatch then
-			value = { Color = object.Value:ToHex(), Alpha = object.Alpha }
-		elseif object.Chip then
-			value = { Key = object.Key and object.Key.Name or false, Mode = object.Mode }
-		elseif object.Multi then
+			local ok, value = pcall(object.Proxy.Get)
+			if ok then
+				return value
+			end
+			return nil
+		end
+		if object.Swatch then
+			if typeof(object.Value) ~= "Color3" then
+				return nil
+			end
+			return { Color = object.Value:ToHex(), Alpha = object.Alpha }
+		end
+		if object.Chip then
+			return { Key = object.Key and object.Key.Name or false, Mode = object.Mode }
+		end
+		if object.Multi then
 			local list = {}
-			for option, enabled in object.Value do
-				if enabled then
-					table.insert(list, option)
+			if type(object.Value) == "table" then
+				for key, enabled in object.Value do
+					if enabled == true and type(key) == "string" then
+						table.insert(list, key)
+					elseif type(enabled) == "string" then
+						table.insert(list, enabled)
+					end
 				end
 			end
-			value = list
+			table.sort(list)
+			return list
 		end
-		if value ~= nil then
-			data[flag] = value
-		end
+		return object.Value
 	end
-	return HttpService:JSONEncode(data)
-end
 
-function Window:_deserialize(json)
-	local data = HttpService:JSONDecode(json)
-	for flag, value in data do
-		local object = self.Flags[flag]
-		if object then
-			if object.Proxy then
-				pcall(object.Proxy.Set, value)
-			elseif object.Swatch then
-				object:Set(Color3.fromHex(value.Color), value.Alpha)
-			elseif object.Chip then
-				object.Mode = value.Mode or object.Mode
-				local key = nil
-				if value.Key then
-					key = string.find(value.Key, "MouseButton", 1, true) and Enum.UserInputType[value.Key]
-						or Enum.KeyCode[value.Key]
+	local function sanitize(value, depth)
+		local kind = typeof(value)
+		if kind == "boolean" or kind == "string" then
+			return value, true
+		end
+		if kind == "number" then
+			if value ~= value or value == math.huge or value == -math.huge then
+				return nil, false
+			end
+			return value, true
+		end
+		if kind == "table" and depth < 4 then
+			local out = {}
+			for key, inner in value do
+				if type(key) ~= "string" and type(key) ~= "number" then
+					return nil, false
 				end
-				object:Set(key)
-			else
-				object:Set(value)
+				local cleaned, valid = sanitize(inner, depth + 1)
+				if not valid then
+					return nil, false
+				end
+				out[key] = cleaned
+			end
+			return out, true
+		end
+		return nil, false
+	end
+
+	function ConfigCore.serialize(win, name)
+		local flags = {}
+		for _, flag in sortedFlags(win) do
+			local ok, value = pcall(encode, win.Flags[flag])
+			if ok and value ~= nil then
+				local cleaned, valid = sanitize(value, 0)
+				if valid and pcall(encodeJSON, HttpService, { cleaned }) then
+					flags[flag] = cleaned
+				end
 			end
 		end
+		return encodeJSON(HttpService, {
+			version = VERSION,
+			name = name or "",
+			timestamp = os.time(),
+			flags = flags,
+		})
 	end
-end
 
-function Window:ListConfigs()
-	local names = {}
-	if typeof(listfiles) == "function" and typeof(isfolder) == "function" and isfolder("ixa") then
-		for _, path in listfiles("ixa") do
-			local name = string.match(path, "([^/\\]+)%.json$")
-			if name then
+	function ConfigCore.parse(json)
+		if type(json) ~= "string" then
+			return nil, "Empty config"
+		end
+		json = string.gsub(json, "^\239\187\191", "")
+		if string.match(json, "^%s*$") then
+			return nil, "Empty config"
+		end
+		local ok, data = pcall(decodeJSON, HttpService, json)
+		if not ok or type(data) ~= "table" then
+			return nil, "Config is corrupted"
+		end
+		if type(data.version) == "number" and type(data.flags) == "table" then
+			return data.flags
+		end
+		return data -- legacy flat { flag = value }
+	end
+
+	---------------------------------------------------------------- applying
+	local function optionExists(object, value)
+		local options = object.Options
+		if type(options) ~= "table" or #options == 0 then
+			return true
+		end
+		return table.find(options, value) ~= nil
+	end
+
+	local function set(object, value)
+		if object.Proxy then
+			object.Proxy.Set(value)
+			return
+		end
+		if object.Swatch then
+			assert(type(value) == "table" and type(value.Color) == "string", "bad color")
+			object:Set(Color3.fromHex(value.Color), tonumber(value.Alpha))
+			return
+		end
+		if object.Chip then
+			assert(type(value) == "table", "bad keybind")
+			if type(value.Mode) == "string" then
+				if object.SetMode then
+					object:SetMode(value.Mode, true)
+				else
+					object.Mode = value.Mode
+				end
+			end
+			local key = nil
+			if type(value.Key) == "string" then
+				key = parseKey(value.Key)
+			end
+			object:Set(key)
+			return
+		end
+		if object.Multi then
+			assert(type(value) == "table", "bad list")
+			local list = {}
+			for key, entry in value do
+				if type(entry) == "string" then
+					table.insert(list, entry)
+				elseif entry == true and type(key) == "string" then
+					table.insert(list, key)
+				end
+			end
+			if type(object.Options) == "table" and #object.Options > 0 then
+				local filtered = {}
+				for _, option in list do
+					if table.find(object.Options, option) then
+						table.insert(filtered, option)
+					end
+				end
+				list = filtered
+			end
+			object:Set(list)
+			return
+		end
+		local kind = type(object.Value)
+		if kind == "boolean" then
+			assert(type(value) == "boolean", "expected boolean")
+		elseif kind == "number" then
+			value = tonumber(value)
+			assert(value, "expected number")
+		elseif kind == "table" then
+			assert(type(value) == "table" and tonumber(value[1]) and tonumber(value[2]), "expected range")
+			value = { tonumber(value[1]), tonumber(value[2]) }
+		elseif kind == "string" then
+			assert(type(value) == "string", "expected string")
+			assert(optionExists(object, value), "option no longer exists")
+		else
+			assert(type(value) == "string" or type(value) == "number" or type(value) == "boolean", "bad value")
+			assert(optionExists(object, value), "option no longer exists")
+		end
+		object:Set(value)
+	end
+
+	function ConfigCore.applyOne(win, flag, value)
+		local object = win.Flags[flag]
+		if not object then
+			return false, "missing"
+		end
+		return pcall(set, object, value)
+	end
+
+	function ConfigCore.apply(win, flags)
+		local pending = {}
+		for flag, value in flags do
+			if type(flag) == "string" then
+				pending[flag] = value
+			end
+		end
+		win.ConfigPending = pending
+		local applied, failed = 0, 0
+		for _, flag in sortedFlags(win) do
+			local value = pending[flag]
+			if value ~= nil then
+				pending[flag] = nil
+				if ConfigCore.applyOne(win, flag, value) then
+					applied += 1
+				else
+					failed += 1
+				end
+			end
+		end
+		local missing = 0
+		for _ in pending do
+			missing += 1
+		end
+		return applied, failed, missing
+	end
+
+	---------------------------------------------------------------- storage
+	local function configExists(name)
+		return exists(pathOf(name)) or Memory[name] ~= nil
+	end
+
+	function ConfigCore.exists(rawName)
+		local name = ConfigCore.clean(rawName)
+		return name ~= nil and configExists(name)
+	end
+
+	function ConfigCore.list()
+		local names, seen = {}, {}
+		local function add(name)
+			if name and name ~= "" and string.lower(name) ~= "autoload" and not seen[name] then
+				seen[name] = true
 				table.insert(names, name)
 			end
 		end
-	else
-		for name in ConfigMemory do
-			table.insert(names, name)
+		if fs.listfiles then
+			local ok, files = call(fs.listfiles, ROOT)
+			if ok and type(files) == "table" then
+				for _, path in files do
+					if type(path) == "string" then
+						add(string.match(path, "([^/\\]+)%.json$"))
+					end
+				end
+			end
 		end
+		for name in Memory do
+			add(name)
+		end
+		table.sort(names, function(a, b)
+			return string.lower(a) < string.lower(b)
+		end)
+		return names
 	end
-	table.sort(names)
-	return names
+
+	function ConfigCore.save(win, rawName)
+		local name = ConfigCore.clean(rawName)
+		if not name then
+			return false, "Invalid config name"
+		end
+		local ok, json = pcall(ConfigCore.serialize, win, name)
+		if not ok then
+			return false, "Could not encode config"
+		end
+		Memory[name] = json
+		if not (fs.writefile and fs.isfile) then
+			return true, "session only"
+		end
+		ensureRoot()
+		local path = pathOf(name)
+		local old = readText(path)
+		if old then
+			call(fs.writefile, path .. ".bak", old)
+		end
+		local wrote, err = call(fs.writefile, path, json)
+		if not wrote then
+			return false, "Write failed: " .. tostring(err)
+		end
+		if fs.readfile and readText(path) ~= json then
+			if old then
+				call(fs.writefile, path, old)
+			end
+			return false, "Could not verify the saved file"
+		end
+		return true
+	end
+
+	function ConfigCore.load(win, rawName)
+		local name = ConfigCore.clean(rawName)
+		if not name then
+			return false, "Invalid config name"
+		end
+		local flags, err
+		local text = readText(pathOf(name))
+		if text then
+			flags, err = ConfigCore.parse(text)
+		end
+		if not flags then
+			local backup = readText(pathOf(name) .. ".bak")
+			if backup then
+				flags = ConfigCore.parse(backup)
+			end
+		end
+		if not flags and Memory[name] then
+			flags, err = ConfigCore.parse(Memory[name])
+		end
+		if not flags then
+			return false, err or "Config not found"
+		end
+		local applied, failed, missing = ConfigCore.apply(win, flags)
+		return true, applied, failed, missing
+	end
+
+	local function rawAutoload()
+		local text
+		if fs.readfile and fs.isfile then
+			text = readText(AUTOLOAD)
+		else
+			text = AutoloadMemory
+		end
+		if type(text) ~= "string" then
+			return nil
+		end
+		return ConfigCore.clean(text)
+	end
+
+	function ConfigCore.getAutoload()
+		local name = rawAutoload()
+		if name and configExists(name) then
+			return name
+		end
+		return nil
+	end
+
+	function ConfigCore.setAutoload(rawName)
+		if rawName == nil then
+			AutoloadMemory = nil
+			if exists(AUTOLOAD) then
+				call(fs.delfile, AUTOLOAD)
+			end
+			return true
+		end
+		local name = ConfigCore.clean(rawName)
+		if not (name and configExists(name)) then
+			return false, "Config does not exist"
+		end
+		AutoloadMemory = name
+		if fs.writefile then
+			ensureRoot()
+			local ok = call(fs.writefile, AUTOLOAD, name)
+			if not ok then
+				return false, "Could not write autoload file"
+			end
+		end
+		return true
+	end
+
+	function ConfigCore.delete(rawName)
+		local name = ConfigCore.clean(rawName)
+		if not name then
+			return false, "Invalid config name"
+		end
+		local wasAutoload = rawAutoload() == name
+		Memory[name] = nil
+		local path = pathOf(name)
+		if exists(path) then
+			local ok = call(fs.delfile, path)
+			if not ok then
+				return false, "Could not delete the file"
+			end
+		end
+		if exists(path .. ".bak") then
+			call(fs.delfile, path .. ".bak")
+		end
+		if wasAutoload then
+			ConfigCore.setAutoload(nil)
+		end
+		return true
+	end
+
+	function ConfigCore.export(win)
+		return ConfigCore.serialize(win, "shared")
+	end
+
+	function ConfigCore.import(win, json)
+		local flags, err = ConfigCore.parse(json)
+		if not flags then
+			return false, err
+		end
+		local applied, failed, missing = ConfigCore.apply(win, flags)
+		if applied + failed == 0 then
+			return false, "No matching settings in this config"
+		end
+		return true, applied, failed, missing
+	end
+
+	table.freeze(ConfigCore)
+end
+
+function Window:_serialize()
+	return ConfigCore.serialize(self)
+end
+
+function Window:_deserialize(json)
+	local flags, err = ConfigCore.parse(json)
+	if not flags then
+		error(err, 0)
+	end
+	ConfigCore.apply(self, flags)
+end
+
+function Window:ListConfigs()
+	return ConfigCore.list()
 end
 
 function Window:SaveConfig(name)
-	local json = self:_serialize()
-	if typeof(writefile) == "function" then
-		if typeof(isfolder) == "function" and not isfolder("ixa") then
-			makefolder("ixa")
-		end
-		writefile(configPath(name), json)
-	else
-		ConfigMemory[name] = json
-	end
+	return ConfigCore.save(self, name)
 end
 
 function Window:LoadConfig(name)
-	local json
-	if typeof(readfile) == "function" and typeof(isfile) == "function" and isfile(configPath(name)) then
-		json = readfile(configPath(name))
-	else
-		json = ConfigMemory[name]
-	end
-	if json then
-		self:_deserialize(json)
-		return true
-	end
-	return false
+	return (ConfigCore.load(self, name))
 end
 
 function Window:DeleteConfig(name)
-	if typeof(delfile) == "function" and typeof(isfile) == "function" and isfile(configPath(name)) then
-		delfile(configPath(name))
-	end
-	ConfigMemory[name] = nil
+	return (ConfigCore.delete(name))
 end
 
-local AUTOLOAD_PATH = "ixa/autoload.txt"
-local AutoloadMemory
-
-local function readAutoload()
-	if typeof(readfile) == "function" and typeof(isfile) == "function" then
-		return isfile(AUTOLOAD_PATH) and readfile(AUTOLOAD_PATH) or nil
-	end
-	return AutoloadMemory
+function Window:ExportConfig()
+	return ConfigCore.export(self)
 end
 
-local function writeAutoload(name)
-	if typeof(writefile) ~= "function" then
-		AutoloadMemory = name
-	elseif name then
-		if typeof(isfolder) == "function" and not isfolder("ixa") then
-			makefolder("ixa")
-		end
-		writefile(AUTOLOAD_PATH, name)
-	elseif typeof(delfile) == "function" and isfile(AUTOLOAD_PATH) then
-		delfile(AUTOLOAD_PATH)
-	end
+function Window:ImportConfig(json)
+	return (ConfigCore.import(self, json))
 end
+
 
 function Window:BuildSettings(tab)
 	if self.SettingsBuilt then
@@ -7141,76 +7558,127 @@ function Window:BuildSettings(tab)
 	end
 	self.SettingsBuilt = true
 	local selected
-	local saved = readAutoload()
+	local saved = ConfigCore.getAutoload()
 	local autoloadOn, autoloadName = saved ~= nil, saved
-	local autoloadList
+	local autoloadList, autoloadToggle
+	local function report(verb, name, ok, applied, failed, missing)
+		if not ok then
+			self:Notify({ Text = tostring(applied or "Something went wrong."), Type = "error" })
+			return
+		end
+		local text = ('%s "%s" (%d settings)'):format(verb, name, applied or 0)
+		if (failed or 0) > 0 then
+			text ..= (", %d skipped"):format(failed)
+		end
+		self:Notify({ Text = text, Type = (failed or 0) > 0 and "warning" or "success" })
+	end
 	local profiles = tab:Section({ Name = "Profiles", Icon = "cube", Side = 1 })
 	profiles:Label({ Name = "Configs" })
 	local listbox = profiles:Listbox({
 		Height = 177,
 		Empty = "No configs yet",
-		Options = self:ListConfigs(),
+		Options = ConfigCore.list(),
 		Callback = function(value)
 			selected = value
 		end,
 	})
 	local nameBox = profiles:Textbox({ Placeholder = "Config name", NoSave = true })
 	local function refreshList()
-		local names = self:ListConfigs()
+		local names = ConfigCore.list()
 		listbox:SetOptions(names)
-		autoloadList:SetOptions(names)
+		if autoloadList then
+			autoloadList:SetOptions(names)
+		end
+		if selected and not table.find(names, selected) then
+			selected = nil
+			listbox:Set(nil, true)
+		end
 	end
 	profiles:Button({
 		Name = "Create",
 		Callback = function()
-			local name = nameBox.Instance.Text
-			if name == "" then
-				self:Notify({ Text = "Enter a config name first." })
+			local name = ConfigCore.clean(nameBox.Instance.Text)
+			if not name then
+				self:Notify({ Text = "Enter a valid config name first.", Type = "warning" })
 				return
 			end
-			self:SaveConfig(name)
+			if ConfigCore.exists(name) then
+				self:Notify({ Text = ('"%s" already exists, select it and press Overwrite.'):format(name), Type = "warning" })
+				return
+			end
+			local ok, err = ConfigCore.save(self, name)
+			if not ok then
+				self:Notify({ Text = tostring(err), Type = "error" })
+				return
+			end
 			refreshList()
-			self:Notify(('Created "%s".'):format(name))
+			selected = name
+			listbox:Set(name, true)
+			nameBox:Set("", true)
+			self:Notify({ Text = ('Created "%s"%s.'):format(name, err and (" (" .. err .. ")") or ""), Type = "success" })
 		end,
 	})
 	profiles:Button({
 		Name = "Load",
 		Callback = function()
-			if selected and self:LoadConfig(selected) then
-				self:Notify(('Loaded "%s".'):format(selected))
+			if not selected then
+				self:Notify({ Text = "Select a config first.", Type = "warning" })
+				return
 			end
+			local ok, applied, failed, missing = ConfigCore.load(self, selected)
+			report("Loaded", selected, ok, applied, failed, missing)
 		end,
 	})
 	profiles:Button({
 		Name = "Delete",
 		Callback = function()
-			if selected then
-				self:DeleteConfig(selected)
-				self:Notify(('Deleted "%s".'):format(selected))
-				selected = nil
-				refreshList()
+			if not selected then
+				self:Notify({ Text = "Select a config first.", Type = "warning" })
+				return
 			end
+			local name = selected
+			local ok, err = ConfigCore.delete(name)
+			if not ok then
+				self:Notify({ Text = tostring(err), Type = "error" })
+				return
+			end
+			if autoloadName == name then
+				autoloadName, autoloadOn = nil, false
+				if autoloadToggle then
+					autoloadToggle:Set(false, true)
+				end
+				if autoloadList then
+					autoloadList:Set(nil, true)
+				end
+			end
+			selected = nil
+			listbox:Set(nil, true)
+			refreshList()
+			self:Notify({ Text = ('Deleted "%s".'):format(name), Type = "success" })
 		end,
 	})
 	profiles:Button({
 		Name = "Overwrite",
 		Callback = function()
-			if selected then
-				self:SaveConfig(selected)
-				self:Notify(('Overwrote "%s".'):format(selected))
+			if not selected then
+				self:Notify({ Text = "Select a config first.", Type = "warning" })
+				return
+			end
+			local ok, err = ConfigCore.save(self, selected)
+			if ok then
+				self:Notify({ Text = ('Overwrote "%s".'):format(selected), Type = "success" })
+			else
+				self:Notify({ Text = tostring(err), Type = "error" })
 			end
 		end,
 	})
 
-	local function storeAutoload()
-		writeAutoload(autoloadOn and autoloadName or nil)
-	end
 	local share = tab:Section({ Name = "Share", Icon = "cube", Side = 1 })
 	local shareBox = share:Textbox({ Placeholder = "Config string", NoSave = true })
 	share:Button({
 		Name = "Export",
 		Callback = function()
-			local json = self:ExportConfig()
+			local json = ConfigCore.export(self)
 			shareBox:Set(json, true)
 			if typeof(setclipboard) == "function" then
 				setclipboard(json)
@@ -7223,32 +7691,45 @@ function Window:BuildSettings(tab)
 	share:Button({
 		Name = "Import",
 		Callback = function()
-			if self:ImportConfig(shareBox.Instance.Text) then
-				self:Notify({ Text = "Config imported.", Type = "success" })
+			local ok, applied, failed = ConfigCore.import(self, shareBox.Instance.Text)
+			if ok then
+				self:Notify({
+					Text = ("Config imported (%d settings%s)."):format(applied, failed > 0 and (", " .. failed .. " skipped") or ""),
+					Type = failed > 0 and "warning" or "success",
+				})
 			else
-				self:Notify({ Text = "Invalid config string.", Type = "error" })
+				self:Notify({ Text = tostring(applied or "Invalid config string."), Type = "error" })
 			end
 		end,
 	})
+
 	local autoload = tab:Section({ Name = "Autoload", Icon = "cube", Side = 1 })
-	autoload:Toggle({
+	autoloadToggle = autoload:Toggle({
 		Name = "Load on start",
 		Default = autoloadOn,
 		NoSave = true,
 		Callback = function(value)
 			autoloadOn = value
-			storeAutoload()
+			if not value then
+				ConfigCore.setAutoload(nil)
+			elseif autoloadName then
+				ConfigCore.setAutoload(autoloadName)
+			else
+				self:Notify({ Text = "Pick a config below to autoload.", Type = "info" })
+			end
 		end,
 	})
 	autoloadList = autoload:Dropdown({
 		Name = "Config",
-		Options = self:ListConfigs(),
+		Options = ConfigCore.list(),
 		Default = saved,
 		Empty = "No configs yet",
 		NoSave = true,
 		Callback = function(value)
 			autoloadName = value
-			storeAutoload()
+			if autoloadOn and value then
+				ConfigCore.setAutoload(value)
+			end
 		end,
 	})
 
@@ -7322,8 +7803,9 @@ function Window:BuildSettings(tab)
 
 	if saved then
 		task.defer(function()
-			if self:LoadConfig(saved) then
-				self:Notify(('Autoloaded "%s".'):format(saved))
+			local ok, applied, failed, missing = ConfigCore.load(self, saved)
+			if ok then
+				report("Autoloaded", saved, ok, applied, failed, missing)
 			end
 		end)
 	end
@@ -7878,6 +8360,7 @@ function ixa.new(options)
 		LastPopupTime = 0,
 		DropdownClosedAt = 0,
 	}, Window)
+	ConfigCore.attach(win)
 	ensureLoop()
 	LastWindow, Focus = win, win
 	if globalEnv then
@@ -8763,5 +9246,3 @@ ixa.window = function(options)
 end
 
 return ixa
-
-
