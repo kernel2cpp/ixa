@@ -1,4 +1,3 @@
--- чевхуй
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1342,6 +1341,7 @@ local function attachKeybind(section, item, options)
 		OnPress = options.OnPress,
 		OnRelease = options.OnRelease,
 		Name = options.Name,
+		Hotkey = options.Hotkey ~= false,
 	}
 	local chip, text = makeChip(item.Frame, keyName(object.Key))
 	local button = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 2 }, chip)
@@ -1357,16 +1357,20 @@ local function attachKeybind(section, item, options)
 		end
 		return Current.InactiveText
 	end)
-	local function syncHotkeyList()
-		-- Every assigned bind must appear in the hotkey list (SHITARO-style).
-		win:SetHotkeyActive(object, object.Key ~= nil)
+	local function syncHotkey()
+		if not object.Hotkey then
+			return
+		end
+		if object.Key then
+			win:SetHotkey(object, { Name = object.Name or "Key", Key = keyName(object.Key) })
+		else
+			win:RemoveHotkey(object)
+		end
 	end
 	function object.Refresh()
 		setText(text, object.Listening and "..." or keyName(object.Key))
 		refresh(text)
-		if not object.Listening then
-			syncHotkeyList()
-		end
+		syncHotkey()
 		if object.OnKeyChanged then
 			object.OnKeyChanged()
 		end
@@ -1375,42 +1379,17 @@ local function attachKeybind(section, item, options)
 		object.Key = key
 		object.Refresh()
 	end
-	function object:SetMode(mode)
-		if mode ~= "Toggle" and mode ~= "Hold" then
-			return
-		end
-		if object.Mode == mode then
-			return
-		end
-		object.Mode = mode
-		if object.OnModeChanged then
-			object.OnModeChanged(mode)
-		end
-		syncHotkeyList()
-	end
-	local function openBindMenu()
-		win:OpenKeybindMenu(chip, object)
-	end
-	local function beginListen()
+	button.MouseButton1Click:Connect(function()
 		object.Listening = true
 		win.Listening = object
 		object.Refresh()
-	end
-	button.MouseButton1Click:Connect(beginListen)
-	button.MouseButton2Click:Connect(openBindMenu)
-	-- RMB on the whole function row opens the same bind settings menu (like SHITARO).
-	item.Frame.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton2 then
-			openBindMenu()
-		end
+	end)
+	button.MouseButton2Click:Connect(function()
+		win:OpenKeybindMenu(chip, object)
 	end)
 	object.Chip, object.Label = chip, text
-	object.OpenMenu = openBindMenu
-	object.BeginListen = beginListen
 	table.insert(win.Binds, object)
-	if object.Key then
-		syncHotkeyList()
-	end
+	syncHotkey()
 	return object
 end
 
@@ -1626,6 +1605,93 @@ local function register(section, object, options, item)
 	return flag
 end
 
+-- function binds (right click menu on a function row), forward declarations
+local createBind
+local registerBind
+
+local function isMobile(win)
+	return win.ForceMobile == true or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+end
+
+local function parseKey(name)
+	if typeof(name) == "EnumItem" then
+		return name
+	end
+	if type(name) ~= "string" then
+		return nil
+	end
+	local ok, key = pcall(function()
+		if string.find(name, "MouseButton", 1, true) then
+			return Enum.UserInputType[name]
+		end
+		return Enum.KeyCode[name]
+	end)
+	if ok and typeof(key) == "EnumItem" then
+		return key
+	end
+	return nil
+end
+
+local function uniqueFlag(win, base, probe)
+	local flag, count = base, 1
+	while win.Flags[flag] or (probe and win.Flags[flag .. probe]) do
+		count += 1
+		flag = base .. "#" .. count
+	end
+	return flag
+end
+
+-- touch devices: holding a row works as a right click. the returned function
+-- reports (once) that the press that just ended was a long press, so the
+-- click that follows it can be ignored
+local function attachLongPress(win, inst, callback)
+	local token, fired = 0, false
+	inst.InputBegan:Connect(function(input)
+		if not isClick(input) then
+			return
+		end
+		fired = false
+		if not isMobile(win) then
+			return
+		end
+		token += 1
+		local mine = token
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local function where()
+			if touch then
+				return Vec2(input.Position.X, input.Position.Y)
+			end
+			return UserInputService:GetMouseLocation()
+		end
+		local start = where()
+		task.delay(0.45, function()
+			if mine ~= token or input.UserInputState == Enum.UserInputState.End then
+				return
+			end
+			if not touch and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+				return
+			end
+			if (where() - start).Magnitude > 10 then
+				return
+			end
+			fired = true
+			callback()
+		end)
+	end)
+	inst.InputEnded:Connect(function(input)
+		if isClick(input) then
+			token += 1
+		end
+	end)
+	return function()
+		if fired then
+			fired = false
+			return true
+		end
+		return false
+	end
+end
+
 function Section:Toggle(options)
 	local win, name = self.Window, options.Name
 	local item = self:_item(Metrics.Row, "Toggle", name)
@@ -1669,12 +1735,6 @@ function Section:Toggle(options)
 		refresh(knob, preset)
 		refresh(text, preset)
 	end
-	local function syncHotkey()
-		if toggle.Keybind then
-			-- Always list the bind when a key is assigned; do not depend on toggle state.
-			win:SetHotkeyActive(toggle.Keybind, toggle.Keybind.Key ~= nil)
-		end
-	end
 
 	function toggle:Set(value, silent)
 		value = value == true
@@ -1683,7 +1743,10 @@ function Section:Toggle(options)
 		end
 		toggle.Value = value
 		render(true)
-		syncHotkey()
+		if toggle.Keybind then
+			toggle.Keybind:Sync(value)
+			toggle.Keybind:Lit(value)
+		end
 		if not silent then
 			fire(toggle.Callback, value)
 		end
@@ -1696,42 +1759,54 @@ function Section:Toggle(options)
 		hovering = false
 		refresh(text)
 	end)
+	local consumed
 	hit.MouseButton1Click:Connect(function()
-		toggle:Set(not toggle.Value)
-	end)
-	hit.MouseButton2Click:Connect(function()
-		if toggle.Keybind and toggle.Keybind.OpenMenu then
-			toggle.Keybind.OpenMenu()
+		if consumed and consumed() then
+			return
 		end
+		toggle:Set(not toggle.Value)
 	end)
 
 	local hotkeyName = options.KeybindName or (name == "Enabled" and self.Name) or name
 	options.KeybindName = hotkeyName
-	toggle.Keybind, toggle.Color = addInlineControls(self, item, options, hotkeyName)
-	if toggle.Keybind then
-		toggle.Keybind.OnPress = function()
-			if toggle.Keybind.Mode == "Hold" then
-				toggle:Set(true)
-			else
-				toggle:Set(not toggle.Value)
-			end
+	-- the colour swatch stays inline, binds live in the right click menu
+	local _, color = addInlineControls(
+		self,
+		item,
+		{ Color = options.Color, ColorAlpha = options.ColorAlpha, ColorCallback = options.ColorCallback },
+		hotkeyName
+	)
+	toggle.Color = color
+	toggle.Keybind = createBind(self, item, {
+		Name = hotkeyName,
+		Mode = true,
+		Art = true,
+		Icon = options.Icon,
+		Fire = function(active)
+			toggle:Set(active)
+		end,
+		Press = function()
+			toggle:Set(not toggle.Value)
+		end,
+		State = function()
+			return toggle.Value
+		end,
+	})
+	consumed = toggle.Keybind:Attach(hit)
+	if options.Keybind ~= nil then
+		toggle.Keybind:SetKey(options.Keybind, true)
+		if options.KeybindMode then
+			toggle.Keybind:SetMode(options.KeybindMode, true)
 		end
-		toggle.Keybind.OnRelease = function()
-			if toggle.Keybind.Mode == "Hold" then
-				toggle:Set(false)
-			end
-		end
-		-- Keep list in sync; binding presence (not toggle value) decides visibility.
-		toggle.Keybind.OnKeyChanged = syncHotkey
 	end
+	toggle.Keybind:Lit(toggle.Value)
 	render(false)
-	syncHotkey()
 	local flag = register(self, toggle, options, item)
-	if flag and toggle.Keybind then
-		win.Flags[flag .. "/Key"] = toggle.Keybind
-	end
-	if flag and toggle.Color then
-		win.Flags[flag .. "/Color"] = toggle.Color
+	if flag then
+		registerBind(win, flag, toggle.Keybind)
+		if toggle.Color then
+			win.Flags[flag .. "/Color"] = toggle.Color
+		end
 	end
 	return toggle
 end
@@ -1766,7 +1841,7 @@ function Section:Keybind(options)
 	local object = attachKeybind(
 		self,
 		item,
-		{ Key = options.Default, Mode = options.Mode, Name = options.Name, OnPress = options.Callback }
+		{ Key = options.Default, Mode = options.Mode, Name = options.Name, OnPress = options.Callback, Hotkey = options.Hotkey }
 	)
 	object.Item = item
 	register(self, object, options, item)
@@ -1832,6 +1907,904 @@ local function alphaAt(track, point)
 	return clamp01((point.X - track.AbsolutePosition.X - inset) / (track.AbsoluteSize.X - inset * 2))
 end
 
+local BIND_W, BIND_PAD, BIND_GAP, BIND_HEAD = 198, 7, 4, 31
+
+local function spotToString(spot)
+	return string.format(
+		"%.4f,%d,%.4f,%d",
+		spot.X.Scale,
+		floor(spot.X.Offset + 0.5),
+		spot.Y.Scale,
+		floor(spot.Y.Offset + 0.5)
+	)
+end
+
+local function spotFromString(text)
+	if type(text) ~= "string" then
+		return nil
+	end
+	local a, b, c, d = string.match(text, "^(%-?[%d%.]+),(%-?%d+),(%-?[%d%.]+),(%-?%d+)$")
+	if not a then
+		return nil
+	end
+	return UDim2.new(tonumber(a), tonumber(b), tonumber(c), tonumber(d))
+end
+
+-- spec:
+--   Name      text shown in the menu header and in the hotkey list
+--   Mode      true when the function can be toggled / held (toggle, slider)
+--   Fire      function(active) switches the function
+--   State     function() -> bool, is the function active right now
+--   Press     optional function(), used by the hotkey list switch
+--   Art       show the little switch in the hotkey list
+--   Icon      optional icon for the mobile pad
+--   Value     optional { Min, Max, Step, Dec, Suffix, Default } (sliders)
+createBind = function(section, item, spec)
+	local win = section.Window
+	local limits = spec.Value
+	local object = {
+		Name = spec.Name or "Bind",
+		Key = nil,
+		Mode = "Toggle",
+		Value = limits and (tonumber(limits.Default) or limits.Min) or 0,
+		Live = false,
+		Open = false,
+		Hunting = false,
+		Pad = false,
+		PadSize = 100,
+		PadRound = 100,
+		PadSpot = nil,
+		HasMode = spec.Mode == true,
+		HasValue = limits ~= nil,
+		Item = item,
+		Section = section,
+	}
+
+	local function snapValue(number)
+		number = math.clamp(number, limits.Min, limits.Max)
+		if limits.Step > 0 then
+			number = limits.Min + floor((number - limits.Min) / limits.Step + 0.5) * limits.Step
+		end
+		if limits.Dec > 0 then
+			number = tonumber(string.format("%." .. limits.Dec .. "f", number)) or number
+		end
+		return math.clamp(number, limits.Min, limits.Max)
+	end
+
+	local function formatValue(number)
+		local text = limits.Dec > 0 and string.format("%." .. limits.Dec .. "f", number)
+			or string.format("%d", floor(number + 0.5))
+		return text .. (limits.Suffix or "")
+	end
+
+	-- every bound function lives in the hotkey list, lit while it is active
+	local function syncHotkey()
+		if not object.Key then
+			win:RemoveHotkey(object)
+			return
+		end
+		win:SetHotkey(object, {
+			Name = object.Name,
+			Key = keyName(object.Key),
+			Worth = limits and formatValue(object.Value) or nil,
+			Lit = spec.State and spec.State() or false,
+			Art = spec.Art == true,
+			Press = function()
+				object:Press()
+			end,
+		})
+	end
+
+	------------------------------------------------------------------ mobile pad
+	local pad
+	local padLit, padHeld = false, false
+
+	local function paintPad(animated)
+		if not pad then
+			return
+		end
+		place(pad.Frame, "BackgroundTransparency", (padLit or padHeld) and 0.22 or 0.4, animated ~= false, "Fast")
+		refresh(pad.Text, animated ~= false and "Fast" or false)
+	end
+
+	local function layoutPad()
+		if not pad then
+			return
+		end
+		local textWidth = math.min(math.ceil(pad.Text.TextBounds.X), 150)
+		local iconSpace = pad.Icon and 23 or 0
+		pad.Frame.Size = Offset(24 + iconSpace + textWidth + 2, 38)
+		pad.Text.Position = Offset(12 + iconSpace, pad.Text.Position.Y.Offset)
+		pad.Text.Size = Offset(textWidth + 2, 38)
+		pad.Scale.Scale = object.PadSize / 100
+		pad.Corner.CornerRadius = UDim.new(0, floor(38 * object.PadRound / 200 + 0.5))
+	end
+
+	local function buildPad()
+		if pad then
+			return
+		end
+		local frame = new("Frame", {
+			Name = "BindPad",
+			Bg = "Element",
+			BackgroundTransparency = 0.4,
+			AnchorPoint = Vec2(0.5, 0.5),
+			Size = Offset(80, 38),
+			Active = true,
+			Visible = false,
+			ZIndex = 850,
+			Radius = 19,
+			Border = "Outline",
+		}, win.Screen)
+		local scale = Instance.new("UIScale")
+		scale.Parent = frame
+		local icon
+		if spec.Icon ~= nil and spec.Icon ~= false and spec.Icon ~= "" then
+			icon = makeIcon(frame, spec.Icon, 16, "InactiveText", "Element", { Position = Offset(12, 11), ZIndex = 851 })
+		end
+		local text = label(frame, {
+			Text = object.Name,
+			TextSize = 13,
+			Weight = Enum.FontWeight.Medium,
+			RowH = 38,
+			W = 60,
+			ZIndex = 851,
+			Truncate = Enum.TextTruncate.AtEnd,
+			Fg = function()
+				return (padLit or padHeld) and Current.Text or Current.InactiveText
+			end,
+		})
+		pad = { Frame = frame, Text = text, Icon = icon, Scale = scale, Corner = frame:FindFirstChildOfClass("UICorner") }
+		text:GetPropertyChangedSignal("TextBounds"):Connect(layoutPad)
+		win.PadCount = (win.PadCount or 0) + 1
+		object.PadSpot = object.PadSpot or UDim2.new(0.7, 0, 0.2, ((win.PadCount - 1) % 5) * 52)
+		frame.Position = object.PadSpot
+		layoutPad()
+
+		local held, startPoint, startPos, dragged
+		local function pointOf(input)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				return Vec2(input.Position.X, input.Position.Y)
+			end
+			return UserInputService:GetMouseLocation()
+		end
+		-- pressed: finger/mouse went down, wasDragged: the pad was moved instead of used
+		local function act(pressed, wasDragged)
+			if not spec.Mode then
+				if not pressed and not wasDragged then
+					spec.Fire(true)
+				end
+				return
+			end
+			if object.Mode == "Hold" then
+				if object.Live ~= pressed then
+					object.Live = pressed
+					spec.Fire(pressed)
+				end
+				return
+			end
+			if not pressed and not wasDragged then
+				object.Live = not object.Live
+				spec.Fire(object.Live)
+			end
+		end
+		frame.InputBegan:Connect(function(input)
+			if held or not isClick(input) then
+				return
+			end
+			held, startPoint, startPos, dragged = input, pointOf(input), frame.Position, false
+			padHeld = true
+			paintPad(true)
+			act(true, false)
+		end)
+		table.insert(
+			win.Connections,
+			UserInputService.InputChanged:Connect(function(input)
+				if not held then
+					return
+				end
+				if held.UserInputType == Enum.UserInputType.Touch then
+					if input ~= held then
+						return
+					end
+				elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then
+					return
+				end
+				local delta = pointOf(held) - startPoint
+				if not dragged then
+					if delta.Magnitude < 8 then
+						return
+					end
+					dragged = true
+					act(false, true)
+				end
+				local size = win.Screen.AbsoluteSize
+				local baseX, baseY = startPos.X.Scale * size.X, startPos.Y.Scale * size.Y
+				local x = math.clamp(baseX + startPos.X.Offset + delta.X, 0, size.X)
+				local y = math.clamp(baseY + startPos.Y.Offset + delta.Y, 0, size.Y)
+				frame.Position =
+					UDim2.new(startPos.X.Scale, floor(x - baseX + 0.5), startPos.Y.Scale, floor(y - baseY + 0.5))
+			end)
+		)
+		table.insert(
+			win.Connections,
+			UserInputService.InputEnded:Connect(function(input)
+				if not held then
+					return
+				end
+				if input ~= held then
+					if
+						input.UserInputType ~= Enum.UserInputType.MouseButton1
+						or held.UserInputType ~= Enum.UserInputType.MouseButton1
+					then
+						return
+					end
+				end
+				local wasDragged = dragged
+				held = nil
+				padHeld = false
+				if wasDragged then
+					object.PadSpot = frame.Position
+				end
+				act(false, wasDragged)
+				paintPad(true)
+			end)
+		)
+		paintPad(false)
+	end
+
+	local function updatePad()
+		local mobile = isMobile(win)
+		if mobile and object.Pad then
+			buildPad()
+		end
+		if pad then
+			pad.Frame.Visible = mobile and object.Pad
+		end
+	end
+
+	------------------------------------------------------------------ right click menu
+	local menu
+	local chipText, chipStroke, chipLine
+	local modePill, modeHalf
+	local modeLabels = {}
+	local renderValue, renderPadSize, renderPadRound
+	local padTrack, padKnob
+	local lastGoal
+	local captureConnection
+
+	local function paintChip(animated)
+		if not chipText then
+			return
+		end
+		setText(chipText, object.Hunting and "..." or (object.Key and keyName(object.Key) or "None"))
+		local preset = animated and "Fast" or false
+		refresh(chipText, preset)
+		refresh(chipStroke, preset)
+		place(chipLine, "BackgroundTransparency", object.Hunting and 0.25 or 1, animated, "Fast")
+	end
+
+	local function paintMode(animated)
+		if not modePill then
+			return
+		end
+		place(modePill, "Position", Offset((object.Mode == "Hold" and modeHalf + BIND_GAP or 0) + 1, 1), animated, "Knob")
+		for _, text in modeLabels do
+			refresh(text, animated and "Fast" or false)
+		end
+	end
+
+	local function paintPadSwitch(animated)
+		if not padTrack then
+			return
+		end
+		refresh(padTrack, animated and "Fast" or false)
+		refresh(padKnob, animated and "Fast" or false)
+		place(padKnob, "Position", Offset(object.Pad and 14 or 2, 2), animated, "Knob")
+	end
+
+	local function paintMenu(animated)
+		paintChip(animated)
+		paintMode(animated)
+		paintPadSwitch(animated)
+		if renderValue then
+			renderValue(animated)
+		end
+		if renderPadSize then
+			renderPadSize(animated)
+		end
+		if renderPadRound then
+			renderPadRound(animated)
+		end
+	end
+
+	local function layoutMenu()
+		local y = BIND_HEAD + 1 + BIND_PAD
+		for _, row in menu.Rows do
+			row.Frame.Position = Offset(BIND_PAD, y)
+			row.Frame.Visible = true
+			y += row.Height + BIND_GAP
+		end
+		menu.Height = y - BIND_GAP + BIND_PAD + 1
+		menu.Frame.Size = Offset(BIND_W, menu.Height)
+	end
+
+	-- the menu sits next to the column the row lives in (or on its other side
+	-- when there is no room) and is centred on the row
+	local function targetPoint()
+		local column = section.Column and section.Column.Scroll or item.Frame
+		local cp, cs = column.AbsolutePosition, column.AbsoluteSize
+		local rp, rs = item.Frame.AbsolutePosition, item.Frame.AbsoluteSize
+		local origin, screen = win.Screen.AbsolutePosition, win.Screen.AbsoluteSize
+		local height = menu.Height
+		local x = cp.X + cs.X + 8
+		if x + BIND_W > origin.X + screen.X - 8 then
+			local left = cp.X - BIND_W - 8
+			x = left >= origin.X + 8 and left or math.max(origin.X + 8, origin.X + screen.X - 8 - BIND_W)
+		end
+		local y = math.clamp(
+			rp.Y + rs.Y * 0.5 - height * 0.5,
+			origin.Y + 8,
+			math.max(origin.Y + 8, origin.Y + screen.Y - height - 8)
+		)
+		return Vec2(x, y)
+	end
+
+	local function goalFor(point)
+		local layer = toLayer(point)
+		local viewport = win.Screen.AbsoluteSize
+		return Offset(
+			math.clamp(floor(layer.X), 8, math.max(8, viewport.X - BIND_W - 8)),
+			math.clamp(floor(layer.Y), 8, math.max(8, viewport.Y - menu.Height - 8))
+		)
+	end
+
+	local function follow()
+		if not object.Open or win.ActivePopup ~= menu then
+			return
+		end
+		local column = section.Column and section.Column.Scroll or item.Frame
+		local rp, rs = item.Frame.AbsolutePosition, item.Frame.AbsoluteSize
+		local centerY = rp.Y + rs.Y * 0.5
+		local cp, cs = column.AbsolutePosition, column.AbsoluteSize
+		if not win.Visible or not isShown(item.Frame) or centerY < cp.Y or centerY > cp.Y + cs.Y then
+			win:ClosePopup()
+			return
+		end
+		local goal = goalFor(targetPoint())
+		if goal ~= lastGoal then
+			lastGoal = goal
+			snap(menu.Frame, "Position", goal)
+		end
+	end
+
+	local function buildMenu()
+		if menu then
+			return
+		end
+		local inner = BIND_W - BIND_PAD * 2
+		local wrapper = new("Frame", { Name = "BindMenu", Size = Offset(BIND_W, 120), Visible = false, Active = true }, win.Popups)
+		local body = new("TextButton", {
+			Bg = "Background",
+			Size = Dim2(1, 0, 1, 0),
+			Radius = Metrics.PopupRadius,
+			Border = "Outline",
+		}, wrapper)
+		addShadow(body, "Large")
+		menu = { Frame = wrapper, Fader = newFader(wrapper), Rows = {}, Height = 120 }
+		menu.OnClose = function()
+			object.Open = false
+			Jobs[follow] = nil
+			object:Hunt(false)
+		end
+
+		-- header: icon + function name
+		local head = new("Frame", { Bg = "Tab", Size = Offset(BIND_W, BIND_HEAD), Radius = Metrics.PopupRadius }, body)
+		new("Frame", { Bg = "Tab", Position = Offset(0, BIND_HEAD - 8), Size = Offset(BIND_W, 8) }, head)
+		local icon = makeIcon(head, "key", 13, "Accent", "Tab", { Position = Offset(0, floor((BIND_HEAD - 13) / 2)) })
+		local title = label(head, {
+			Text = object.Name,
+			TextSize = 13,
+			Weight = Enum.FontWeight.Bold,
+			RowH = BIND_HEAD,
+			Truncate = Enum.TextTruncate.AtEnd,
+		})
+		local function centerTitle()
+			local width = math.min(math.ceil(title.TextBounds.X), BIND_W - 60)
+			local x = floor((BIND_W - (13 + 7 + width)) / 2)
+			icon.Root.Position = Offset(x, floor((BIND_HEAD - 13) / 2))
+			title.Position = Offset(x + 20, title.Position.Y.Offset)
+			title.Size = Offset(width + 2, BIND_HEAD)
+		end
+		title:GetPropertyChangedSignal("TextBounds"):Connect(centerTitle)
+		centerTitle()
+		new("Frame", { Bg = "Outline", Position = Offset(0, BIND_HEAD), Size = Offset(BIND_W, 1) }, body)
+
+		local function addRow(height)
+			local row = new("Frame", { Size = Offset(inner, height), Visible = false }, body)
+			table.insert(menu.Rows, { Frame = row, Height = height })
+			return row
+		end
+
+		-- a slider row, same look as the sliders in the window
+		local function addSlider(caption, minimum, maximum, get, set, format)
+			local row = addRow(34)
+			label(row, { Text = caption, Fg = "InactiveText", X = 1, W = 90 })
+			local valueLabel = label(row, { Text = "", X = inner - 91, W = 90 })
+			valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+			local track, fill, hit = makeTrack(row)
+			local knob = makeKnob(track)
+			local width = inner - 2
+			local function render(animated)
+				local current = get()
+				local alpha = maximum == minimum and 0 or (current - minimum) / (maximum - minimum)
+				local pixels = knobPixels(alpha, width)
+				placeKnob(knob, pixels, animated)
+				place(fill, "Size", Dim2(0, pixels, 1, 0), animated, "Follow")
+				setText(valueLabel, format(current))
+			end
+			local function fromMouse(point)
+				set(minimum + (maximum - minimum) * alphaAt(track, point))
+			end
+			hit.InputBegan:Connect(function(input)
+				if not isClick(input) then
+					return
+				end
+				fromMouse(mousePos())
+				beginDrag(fromMouse)
+			end)
+			render(false)
+			return render
+		end
+
+		-- mobile only: floating on-screen button for this function
+		if isMobile(win) then
+			local row = addRow(22)
+			label(row, { Text = "Button", Fg = "InactiveText", X = 1, W = 80, RowH = 22 })
+			padTrack = new("Frame", {
+				Bg = function()
+					return object.Pad and Current.Accent or Current.Element
+				end,
+				AnchorPoint = Vec2(1, 0.5),
+				Position = Offset(inner - 1, 11),
+				Size = Offset(26, 14),
+				Radius = FULL,
+				Border = "Outline",
+			}, row)
+			padKnob = new("Frame", {
+				Bg = function()
+					return object.Pad and Current.Text or Current.InactiveText
+				end,
+				Position = Offset(2, 2),
+				Size = Offset(8, 8),
+				Radius = FULL,
+			}, padTrack)
+			local switch = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 2 }, row)
+			switch.MouseButton1Click:Connect(function()
+				object:SetPad(not object.Pad)
+			end)
+			renderPadSize = addSlider("Size", 70, 150, function()
+				return object.PadSize
+			end, function(number)
+				object:SetPadSize(number)
+			end, function(number)
+				return number .. "%"
+			end)
+			renderPadRound = addSlider("Round", 0, 100, function()
+				return object.PadRound
+			end, function(number)
+				object:SetPadRound(number)
+			end, function(number)
+				return number .. "%"
+			end)
+		end
+
+		-- key row: click the chip and press a key, the cross clears it
+		do
+			local row = addRow(22)
+			label(row, { Text = "Bind", Fg = "InactiveText", X = 1, W = 50, RowH = 22 })
+			local clear = new("TextButton", {
+				AnchorPoint = Vec2(1, 0.5),
+				Position = Offset(inner - 1, 11),
+				Size = Offset(20, 20),
+				Radius = Metrics.Radius,
+				BackgroundTransparency = 0,
+				ZIndex = 2,
+			}, row)
+			interactive(clear, "Background", "HoveredElement")
+			centeredLabel(clear, 20, { Text = "×", TextSize = 14, RowH = 20, Fg = "InactiveText" })
+			local chip = new("Frame", {
+				Bg = "Element",
+				Radius = Metrics.Radius,
+				Border = "Outline",
+				AnchorPoint = Vec2(1, 0.5),
+				Position = Offset(inner - 26, 11),
+				Size = Offset(100, 20),
+			}, row)
+			addGradient(chip)
+			chipStroke = chip:FindFirstChildOfClass("UIStroke")
+			bind(chipStroke, "Color", function()
+				return object.Hunting and Current.Accent or Current.Outline
+			end)
+			chipText = centeredLabel(chip, 98, {
+				Text = "None",
+				RowH = 18,
+				Fg = function()
+					if object.Hunting then
+						return Current.Accent
+					end
+					return object.Key and Current.Text or Current.InactiveText
+				end,
+			})
+			chipLine = new("Frame", {
+				Bg = "Accent",
+				AnchorPoint = Vec2(0.5, 1),
+				Position = Dim2(0.5, 0, 1, 0),
+				Size = Dim2(1, 0, 0, 1),
+				BackgroundTransparency = 1,
+			}, chip)
+			local fade = Instance.new("UIGradient")
+			fade.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fade.Parent = chipLine
+			local chipHit = new("TextButton", { Size = Dim2(1, 0, 1, 0), ZIndex = 3 }, chip)
+			interactive(chip, "Element", nil, nil, chipHit)
+			chipHit.MouseButton1Click:Connect(function()
+				object:Hunt(not object.Hunting)
+			end)
+			clear.MouseButton1Click:Connect(function()
+				if object.Hunting then
+					object:Hunt(false)
+				end
+				if object.Key then
+					object:SetKey(nil)
+				end
+			end)
+		end
+
+		-- sliders: value applied while the bind is active
+		if limits then
+			renderValue = addSlider("Value", limits.Min, limits.Max, function()
+				return object.Value
+			end, function(number)
+				object:SetValue(number)
+			end, formatValue)
+		end
+
+		-- toggle / hold
+		if object.HasMode then
+			local row = addRow(24)
+			modeHalf = floor((inner - BIND_GAP) / 2)
+			modePill = new("Frame", {
+				Bg = "Accent",
+				Position = Offset(1, 1),
+				Size = Offset(modeHalf - 2, 22),
+				Radius = Metrics.Radius,
+				Border = "Outline",
+			}, row)
+			addGradient(modePill)
+			for index, mode in { "Toggle", "Hold" } do
+				local button = new("TextButton", {
+					Position = Offset((index - 1) * (modeHalf + BIND_GAP), 0),
+					Size = Offset(modeHalf, 24),
+					ZIndex = 2,
+				}, row)
+				modeLabels[mode] = centeredLabel(button, modeHalf, {
+					Text = mode,
+					RowH = 24,
+					Fg = function()
+						return object.Mode == mode and Current.Text or Current.InactiveText
+					end,
+				})
+				button.MouseButton1Click:Connect(function()
+					object:SetMode(mode)
+				end)
+			end
+		end
+	end
+
+	------------------------------------------------------------------ public api
+	function object:SetKey(key, quiet)
+		if type(key) == "string" then
+			key = parseKey(key)
+		end
+		if typeof(key) ~= "EnumItem" or key == Enum.KeyCode.Unknown then
+			key = nil
+		end
+		if object.Key == key then
+			return
+		end
+		if object.Live and not quiet then
+			object.Live = false
+			spec.Fire(false)
+		end
+		object.Key = key
+		paintChip(true)
+		syncHotkey()
+	end
+	object.Set = object.SetKey
+
+	function object:SetMode(mode, quiet)
+		if type(mode) ~= "string" then
+			return
+		end
+		mode = string.upper(string.sub(mode, 1, 1)) .. string.lower(string.sub(mode, 2))
+		if mode ~= "Toggle" and mode ~= "Hold" then
+			return
+		end
+		if object.Mode == mode then
+			return
+		end
+		if object.Live and not quiet then
+			object.Live = false
+			spec.Fire(false)
+		end
+		object.Mode = mode
+		paintMode(true)
+	end
+
+	function object:SetValue(number)
+		if not limits then
+			return
+		end
+		number = snapValue(tonumber(number) or limits.Min)
+		if object.Value == number then
+			return
+		end
+		object.Value = number
+		if renderValue then
+			renderValue(true)
+		end
+		if object.Key then
+			syncHotkey()
+		end
+	end
+
+	function object:SetPad(on)
+		on = on == true
+		if object.Pad == on then
+			return
+		end
+		object.Pad = on
+		paintPadSwitch(true)
+		updatePad()
+	end
+
+	function object:SetPadSize(number)
+		number = math.clamp(floor((tonumber(number) or 100) / 5 + 0.5) * 5, 70, 150)
+		if object.PadSize == number then
+			return
+		end
+		object.PadSize = number
+		if renderPadSize then
+			renderPadSize(true)
+		end
+		layoutPad()
+	end
+
+	function object:SetPadRound(number)
+		number = math.clamp(floor((tonumber(number) or 100) / 5 + 0.5) * 5, 0, 100)
+		if object.PadRound == number then
+			return
+		end
+		object.PadRound = number
+		if renderPadRound then
+			renderPadRound(true)
+		end
+		layoutPad()
+	end
+
+	function object:SetPadSpot(spot)
+		if typeof(spot) ~= "UDim2" then
+			return
+		end
+		object.PadSpot = spot
+		if pad then
+			pad.Frame.Position = spot
+		end
+	end
+
+	function object:Sync(active)
+		object.Live = active and true or false
+	end
+
+	function object:Lit(active)
+		active = active and true or false
+		padLit = active
+		win:SetHotkeyLit(object, active)
+		paintPad(true)
+	end
+
+	function object:Press()
+		if spec.Press then
+			spec.Press()
+		elseif spec.Mode then
+			object.Live = not object.Live
+			spec.Fire(object.Live)
+		else
+			spec.Fire(true)
+		end
+	end
+
+	function object:Hunt(on)
+		on = on and true or false
+		if on == object.Hunting then
+			return
+		end
+		object.Hunting = on
+		if on then
+			local listening = win.Listening
+			if listening then
+				win.Listening = nil
+				listening.Listening = false
+				listening.Refresh()
+			end
+			win.Capturing = object
+			captureConnection = UserInputService.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.Keyboard or input.KeyCode == Enum.KeyCode.Unknown then
+					return
+				end
+				local code = input.KeyCode
+				object:Hunt(false)
+				object:SetKey(code ~= Enum.KeyCode.Escape and code or nil)
+			end)
+		else
+			if captureConnection then
+				captureConnection:Disconnect()
+				captureConnection = nil
+			end
+			-- released a frame later so the key that was just bound cannot fire the function
+			task.defer(function()
+				if win.Capturing == object and not object.Hunting then
+					win.Capturing = nil
+				end
+			end)
+		end
+		paintChip(true)
+	end
+
+	function object:SetOpen(open)
+		open = open and true or false
+		if open == object.Open then
+			return
+		end
+		if open then
+			buildMenu()
+			layoutMenu()
+			paintMenu(false)
+			local point = targetPoint()
+			if not win:_openPopup(menu, item.Frame, point) then
+				return
+			end
+			object.Open = true
+			lastGoal = goalFor(point)
+			Jobs[follow] = true
+		elseif menu and win.ActivePopup == menu then
+			win:ClosePopup()
+		end
+	end
+
+	local lastFlip = 0
+	function object:Flip()
+		local now = os.clock()
+		if now - lastFlip < 0.2 then
+			return false
+		end
+		lastFlip = now
+		if object.Open then
+			if menu and inside(menu.Frame, mousePos(), 2) then
+				return false
+			end
+			object:SetOpen(false)
+			return true
+		end
+		object:SetOpen(true)
+		return true
+	end
+
+	-- right click (or a long press on touch) on a gui button opens the menu
+	function object:Attach(button, plain)
+		button.MouseButton2Click:Connect(function()
+			object:Flip()
+		end)
+		if plain then
+			return function()
+				return false
+			end
+		end
+		return attachLongPress(win, button, function()
+			object:Flip()
+		end)
+	end
+
+	local function matches(input)
+		local key = object.Key
+		return key ~= nil and (key == input.KeyCode or key == input.UserInputType)
+	end
+
+	function object:_pressed(input)
+		if not matches(input) then
+			return
+		end
+		if not spec.Mode then
+			spec.Fire(true)
+			return
+		end
+		if object.Mode == "Hold" then
+			if object.Live then
+				return
+			end
+			object.Live = true
+			spec.Fire(true)
+		else
+			object.Live = not object.Live
+			spec.Fire(object.Live)
+		end
+	end
+
+	function object:_released(input)
+		if not spec.Mode or object.Mode ~= "Hold" or not object.Live or not matches(input) then
+			return
+		end
+		object.Live = false
+		spec.Fire(false)
+	end
+
+	table.insert(win.FnBinds, object)
+	if spec.State then
+		object:Sync(spec.State())
+	end
+	return object
+end
+
+-- saved with the rest of the config. "/Key" keeps the old { Key, Mode } format
+registerBind = function(win, flag, object)
+	local function add(suffix, get, set)
+		win.Flags[flag .. suffix] = { Proxy = { Get = get, Set = set } }
+	end
+	add("/Key", function()
+		return { Key = object.Key and object.Key.Name or false, Mode = object.Mode }
+	end, function(data)
+		if type(data) ~= "table" then
+			data = { Key = data }
+		end
+		if data.Mode then
+			object:SetMode(data.Mode, true)
+		end
+		object:SetKey(data.Key and parseKey(data.Key) or nil, true)
+	end)
+	if object.HasValue then
+		add("/BindValue", function()
+			return object.Value
+		end, function(value)
+			object:SetValue(value)
+		end)
+	end
+	add("/Pad", function()
+		return object.Pad
+	end, function(value)
+		object:SetPad(value == true)
+	end)
+	add("/PadSize", function()
+		return object.PadSize
+	end, function(value)
+		object:SetPadSize(value)
+	end)
+	add("/PadRound", function()
+		return object.PadRound
+	end, function(value)
+		object:SetPadRound(value)
+	end)
+	add("/PadSpot", function()
+		return object.PadSpot and spotToString(object.PadSpot) or nil
+	end, function(value)
+		object:SetPadSpot(spotFromString(value))
+	end)
+end
+
 function Section:Slider(options)
 	local item = self:_item(Metrics.SliderH, "Slider", options.Name)
 	local caption = label(item.Frame, { Text = options.Name, Truncate = Enum.TextTruncate.AtEnd })
@@ -1887,7 +2860,51 @@ function Section:Slider(options)
 		render(false)
 	end)
 	slider:Set(options.Default or minimum, true, false)
-	register(self, slider, options, item)
+
+	-- right click menu: the bind sets the slider to its own value while active
+	-- and puts the old value back when it is released
+	local original
+	slider.Keybind = createBind(self, item, {
+		Name = options.KeybindName or options.Name,
+		Mode = true,
+		Art = true,
+		Icon = options.Icon,
+		Value = {
+			Min = minimum,
+			Max = maximum,
+			Step = 10 ^ -decimals,
+			Dec = decimals,
+			Suffix = suffix,
+			Default = slider.Value,
+		},
+		Fire = function(active)
+			local keybind = slider.Keybind
+			if active then
+				if original == nil then
+					original = slider.Value
+				end
+				slider:Set(keybind.Value)
+			elseif original ~= nil then
+				slider:Set(original)
+				original = nil
+			end
+			keybind:Lit(original ~= nil)
+		end,
+		State = function()
+			return original ~= nil
+		end,
+	})
+	local menuHit = new("TextButton", { Size = Dim2(1, 0, 0, Metrics.Row), ZIndex = 0 }, item.Frame)
+	slider.Keybind:Attach(menuHit)
+	hit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			slider.Keybind:Flip()
+		end
+	end)
+	local flag = register(self, slider, options, item)
+	if flag then
+		registerBind(self.Window, flag, slider.Keybind)
+	end
 	return slider
 end
 
@@ -2339,10 +3356,35 @@ function Section:Button(options)
 		setWidth(trackWidth(win))
 	end)
 	local object = { Item = item, Instance = button, Callback = options.Callback }
+	-- right click menu: a bound button runs its callback when the key is pressed
+	object.Keybind = createBind(self, item, {
+		Name = options.KeybindName or options.Name,
+		Mode = false,
+		Art = false,
+		Icon = options.Icon,
+		Fire = function(active)
+			if active then
+				fire(object.Callback)
+			end
+		end,
+	})
+	local consumed = object.Keybind:Attach(button)
 	button.MouseButton1Click:Connect(function()
+		if consumed() then
+			return
+		end
 		fire(object.Callback)
 	end)
 	extend(self, object, options, item)
+	if not options.NoSave then
+		local base = options.Flag or (self.Tab.Name .. "/" .. self.Name .. "/" .. tostring(options.Name or item.Kind))
+		local flag = uniqueFlag(win, base, "/Key")
+		win.Flags[flag] = { Proxy = {
+			Get = function() end,
+			Set = function() end,
+		} }
+		registerBind(win, flag, object.Keybind)
+	end
 	return object
 end
 
@@ -4274,27 +5316,39 @@ local function makeIxaClock(parent, size, order)
 end
 
 function Window:_layoutHotkeys(animated)
+	local entries = self.HotkeyEntries
+	for _, object in self.HotkeyOrder do
+		local entry = entries[object]
+		entry.NameWidth = math.ceil(entry.Label.TextBounds.X)
+	end
+	-- shorter names first, like the original list
+	table.sort(self.HotkeyOrder, function(a, b)
+		local ea, eb = entries[a], entries[b]
+		if ea.NameWidth ~= eb.NameWidth then
+			return ea.NameWidth < eb.NameWidth
+		end
+		return string.lower(ea.Name) < string.lower(eb.Name)
+	end)
 	local maxWidth = math.ceil(self.HotkeysHeader.AbsoluteSize.X)
 	for _, object in self.HotkeyOrder do
-		local entry = self.HotkeyEntries[object]
-		if entry then
-			local nameWidth = math.ceil(entry.Label.TextBounds.X)
-			local keyWidth = math.ceil(entry.KeyLabel.TextBounds.X)
-			entry.NameCard.Size = Offset(28 + nameWidth + 28, 32)
-			entry.KeyCard.Size = Offset(math.max(32, 24 + keyWidth), 32)
-			local rowWidth = entry.NameCard.Size.X.Offset + 5 + entry.KeyCard.Size.X.Offset + 4
-			entry.Frame.Size = Offset(rowWidth, 36)
-			maxWidth = math.max(maxWidth, rowWidth)
+		local entry = entries[object]
+		local nameCard = 28 + entry.NameWidth
+		if entry.Worth.Visible then
+			nameCard += 10 + math.ceil(entry.Worth.TextBounds.X)
 		end
+		local keyCard = math.max(32, 24 + math.ceil(entry.KeyLabel.TextBounds.X))
+		entry.NameCard.Size = Offset(nameCard, 32)
+		entry.KeyCard.Size = Offset(keyCard, 32)
+		local rowWidth = (entry.Thumb and 37 or 0) + nameCard + 5 + keyCard + 4
+		entry.Frame.Size = Offset(rowWidth, 36)
+		maxWidth = math.max(maxWidth, rowWidth)
 	end
 	self.HotkeysContent.Size = Offset(maxWidth, #self.HotkeyOrder * 36)
 	for index, object in self.HotkeyOrder do
-		local entry = self.HotkeyEntries[object]
-		if entry then
-			entry.Frame.LayoutOrder = index
-			if not entry.Frame.Visible then
-				entry.Frame.Visible = true
-			end
+		local entry = entries[object]
+		entry.Frame.LayoutOrder = index
+		if not entry.Frame.Visible then
+			entry.Frame.Visible = true
 		end
 	end
 	if not self.Moved[self.Hotkeys] and not self.OverlayAnimating[self.Hotkeys] then
@@ -4302,88 +5356,185 @@ function Window:_layoutHotkeys(animated)
 	end
 end
 
-function Window:SetHotkeyActive(object, active)
-	local entry = self.HotkeyEntries[object]
-	local shouldShow = active and object.Key ~= nil
-	if shouldShow and not entry then
-		local frame = new("Frame", {
-			Name = "HotkeyRow",
-			Size = Offset(0, 36),
-			BackgroundTransparency = 1,
-			Visible = false,
-			ZIndex = 902,
-		}, self.HotkeysContent)
-		local rowLayout = Instance.new("UIListLayout")
-		rowLayout.FillDirection = Enum.FillDirection.Horizontal
-		rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-		rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		rowLayout.Padding = UDim.new(0, 5)
-		rowLayout.Parent = frame
-		local nameCard, nameBody = self.HotkeysCardBuilder(frame, "NameCard", 1, nil, 32, 14, 10)
-		local name = new("TextLabel", {
-			Name = "Name",
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = Offset(0, 20),
-			BackgroundTransparency = 1,
-			TextSize = 14,
-			Weight = Enum.FontWeight.Medium,
-			Fg = "Text",
-			TextTransparency = 0.05,
-			ZIndex = 906,
-		}, nameBody)
-		local keyCard, keyBody = self.HotkeysCardBuilder(frame, "KeyCard", 2, nil, 32, 12, 0)
-		local key = new("TextLabel", {
-			Name = "Key",
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = Offset(0, 20),
-			BackgroundTransparency = 1,
-			TextSize = 14,
-			Weight = Enum.FontWeight.Medium,
-			Fg = "Accent",
-			TextTransparency = 0.1,
-			ZIndex = 906,
-		}, keyBody)
-		entry = {
-			Frame = frame,
-			NameCard = nameCard,
-			KeyCard = keyCard,
-			Label = name,
-			KeyLabel = key,
-			Fader = newFader(frame),
-		}
-		self.HotkeyEntries[object] = entry
-		table.insert(self.HotkeyOrder, object)
-		setText(name, object.Name or "Key")
-		setText(key, keyName(object.Key))
-		local function fitRow()
-			if frame.Parent then
-				self:_layoutHotkeys(true)
-			end
-		end
-		name:GetPropertyChangedSignal("TextBounds"):Connect(fitRow)
-		key:GetPropertyChangedSignal("TextBounds"):Connect(fitRow)
-		entry.Fader:Show(nil, "Smooth")
-		if self.OverlayEnabled[self.Hotkeys] ~= false then
-			self:SetOverlayVisible(self.Hotkeys, true)
-		end
-	elseif entry and shouldShow then
-		setText(entry.Label, object.Name or "Key")
-		setText(entry.KeyLabel, keyName(object.Key))
-		self:_layoutHotkeys(true)
-		return
-	elseif entry then
-		self.HotkeyEntries[object] = nil
-		local index = table.find(self.HotkeyOrder, object)
-		if index then
-			table.remove(self.HotkeyOrder, index)
-		end
-		entry.Fader:Hide(function()
-			entry.Frame:Destroy()
-		end, "Smooth")
-	else
+function Window:_paintHotkey(entry, animated)
+	if not entry.Rail then
 		return
 	end
+	local preset = animated and "Fast" or false
+	refresh(entry.Rail, preset)
+	refresh(entry.Bead, preset)
+	place(entry.Bead, "Position", UDim2.new(entry.Lit and 0.68 or 0.32, 0, 0.5, 0), animated, "Knob")
+	place(entry.Bead, "BackgroundTransparency", entry.Lit and 0 or 0.45, animated, "Fast")
+end
+
+local function setHotkeyWorth(entry, worth)
+	if worth and worth ~= "" then
+		entry.Worth.Visible = true
+		setText(entry.Worth, worth)
+	else
+		entry.Worth.Visible = false
+	end
+end
+
+-- data: { Name, Key (text), Worth (text), Lit, Art (show switch), Press }
+-- the row exists as long as the object has a key, Lit only changes the switch
+function Window:SetHotkey(object, data)
+	local entry = self.HotkeyEntries[object]
+	if entry then
+		entry.Name = data.Name or "Key"
+		entry.Press = data.Press
+		entry.Lit = data.Lit == true
+		setText(entry.Label, entry.Name)
+		setText(entry.KeyLabel, data.Key or "-")
+		setHotkeyWorth(entry, data.Worth)
+		self:_paintHotkey(entry, true)
+		self:_layoutHotkeys(true)
+		return
+	end
+	local frame = new("Frame", {
+		Name = "HotkeyRow",
+		Size = Offset(0, 36),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 902,
+	}, self.HotkeysContent)
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 5)
+	rowLayout.Parent = frame
+	entry = { Frame = frame, Name = data.Name or "Key", Lit = data.Lit == true, Press = data.Press }
+	if data.Art then
+		local thumb, thumbBody = self.HotkeysCardBuilder(frame, "ThumbCard", 0, 32, 32, 0, 0)
+		entry.Thumb = thumb
+		entry.Rail = new("Frame", {
+			Name = "Rail",
+			Bg = function()
+				return entry.Lit and Current.Accent or Current.Background
+			end,
+			Size = Offset(24, 13),
+			Radius = FULL,
+			ZIndex = 906,
+		}, thumbBody)
+		entry.Bead = new("Frame", {
+			Name = "Bead",
+			Bg = function()
+				return entry.Lit and Current.Background or Color3.new(1, 1, 1)
+			end,
+			BackgroundTransparency = 0.45,
+			AnchorPoint = Vec2(0.5, 0.5),
+			Position = UDim2.new(0.32, 0, 0.5, 0),
+			Size = Offset(9, 9),
+			Radius = FULL,
+			ZIndex = 907,
+		}, entry.Rail)
+		local click = new("TextButton", { Name = "Click", Size = Dim2(1, 0, 1, 0), ZIndex = 910 }, thumb)
+		click.MouseButton1Click:Connect(function()
+			if entry.Press then
+				entry.Press()
+			end
+		end)
+	end
+	local nameCard, nameBody = self.HotkeysCardBuilder(frame, "NameCard", 1, nil, 32, 14, 10)
+	entry.NameCard = nameCard
+	entry.Label = new("TextLabel", {
+		Name = "Name",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Text",
+		TextTransparency = 0.05,
+		LayoutOrder = 1,
+		ZIndex = 906,
+	}, nameBody)
+	entry.Worth = new("TextLabel", {
+		Name = "Worth",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "InactiveText",
+		TextTransparency = 0.25,
+		LayoutOrder = 2,
+		Visible = false,
+		ZIndex = 906,
+	}, nameBody)
+	local keyCard, keyBody = self.HotkeysCardBuilder(frame, "KeyCard", 2, nil, 32, 12, 0)
+	entry.KeyCard = keyCard
+	entry.KeyLabel = new("TextLabel", {
+		Name = "Key",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Accent",
+		TextTransparency = 0.1,
+		ZIndex = 906,
+	}, keyBody)
+	entry.Fader = newFader(frame)
+	entry.NameWidth = 0
+	self.HotkeyEntries[object] = entry
+	table.insert(self.HotkeyOrder, object)
+	setText(entry.Label, entry.Name)
+	setText(entry.KeyLabel, data.Key or "-")
+	setHotkeyWorth(entry, data.Worth)
+	self:_paintHotkey(entry, false)
+	local function fitRow()
+		if frame.Parent then
+			self:_layoutHotkeys(true)
+		end
+	end
+	entry.Label:GetPropertyChangedSignal("TextBounds"):Connect(fitRow)
+	entry.Worth:GetPropertyChangedSignal("TextBounds"):Connect(fitRow)
+	entry.KeyLabel:GetPropertyChangedSignal("TextBounds"):Connect(fitRow)
+	entry.Fader:Show(nil, "Smooth")
+	if self.OverlayEnabled[self.Hotkeys] ~= false then
+		self:SetOverlayVisible(self.Hotkeys, true)
+	end
 	self:_layoutHotkeys(true)
+end
+
+function Window:SetHotkeyLit(object, lit)
+	local entry = self.HotkeyEntries[object]
+	lit = lit == true
+	if not entry or entry.Lit == lit then
+		return
+	end
+	entry.Lit = lit
+	self:_paintHotkey(entry, true)
+end
+
+function Window:RemoveHotkey(object)
+	local entry = self.HotkeyEntries[object]
+	if not entry then
+		return
+	end
+	self.HotkeyEntries[object] = nil
+	local index = table.find(self.HotkeyOrder, object)
+	if index then
+		table.remove(self.HotkeyOrder, index)
+	end
+	entry.Fader:Hide(function()
+		entry.Frame:Destroy()
+	end, "Smooth")
+	self:_layoutHotkeys(true)
+	if #self.HotkeyOrder == 0 and self.OverlayTarget[self.Hotkeys] == true then
+		self:SetOverlayVisible(self.Hotkeys, false)
+	end
+end
+
+-- old entry point, kept for scripts that call it directly
+function Window:SetHotkeyActive(object, active)
+	if active and object.Key ~= nil then
+		self:SetHotkey(object, { Name = object.Name or "Key", Key = keyName(object.Key) })
+	else
+		self:RemoveHotkey(object)
+	end
 end
 
 function Window:Notify(options)
@@ -5332,21 +6483,13 @@ function Window:_buildKeybindMenu()
 	end
 	onToggle.MouseButton1Click:Connect(function()
 		if menu.Target then
-			if menu.Target.SetMode then
-				menu.Target:SetMode("Toggle")
-			else
-				menu.Target.Mode = "Toggle"
-			end
+			menu.Target.Mode = "Toggle"
 			menu.Paint(true)
 		end
 	end)
 	onHold.MouseButton1Click:Connect(function()
 		if menu.Target then
-			if menu.Target.SetMode then
-				menu.Target:SetMode("Hold")
-			else
-				menu.Target.Mode = "Hold"
-			end
+			menu.Target.Mode = "Hold"
 			menu.Paint(true)
 		end
 	end)
@@ -5868,7 +7011,9 @@ function Window:_serialize()
 	local data = {}
 	for flag, object in self.Flags do
 		local value = object.Value
-		if object.Swatch then
+		if object.Proxy then
+			value = object.Proxy.Get()
+		elseif object.Swatch then
 			value = { Color = object.Value:ToHex(), Alpha = object.Alpha }
 		elseif object.Chip then
 			value = { Key = object.Key and object.Key.Name or false, Mode = object.Mode }
@@ -5893,7 +7038,9 @@ function Window:_deserialize(json)
 	for flag, value in data do
 		local object = self.Flags[flag]
 		if object then
-			if object.Swatch then
+			if object.Proxy then
+				pcall(object.Proxy.Set, value)
+			elseif object.Swatch then
 				object:Set(Color3.fromHex(value.Color), value.Alpha)
 			elseif object.Chip then
 				object.Mode = value.Mode or object.Mode
@@ -6128,7 +7275,7 @@ function Window:BuildSettings(tab)
 			self:SetCasing(value)
 		end,
 	})
-	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
+	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true, Hotkey = false })
 	menuBind.OnKeyChanged = function()
 		self.MenuKey = menuBind.Key
 	end
@@ -6147,7 +7294,7 @@ function Window:BuildSettings(tab)
 		NoSave = true,
 		Callback = function(value)
 			self.OverlayEnabled[self.Hotkeys] = value
-			self:SetOverlayVisible(self.Hotkeys, value)
+			self:SetOverlayVisible(self.Hotkeys, value and #self.HotkeyOrder > 0)
 		end,
 	})
 	menu:Dropdown({
@@ -6702,6 +7849,8 @@ function ixa.new(options)
 		Columns = {},
 		Index = {},
 		Binds = {},
+		FnBinds = {},
+		PadCount = 0,
 		Colors = {},
 		Flags = {},
 		HotkeyEntries = {},
@@ -6971,11 +8120,14 @@ function ixa.new(options)
 				end
 				return
 			end
-			if processed then
+			if win.Capturing or processed then
 				return
 			end
 			if input.KeyCode == win.MenuKey then
 				win:Toggle()
+			end
+			for _, object in win.FnBinds do
+				object:_pressed(input)
 			end
 			for _, object in win.Binds do
 				if
@@ -6992,6 +8144,9 @@ function ixa.new(options)
 	table.insert(
 		win.Connections,
 		UserInputService.InputEnded:Connect(function(input)
+			for _, object in win.FnBinds do
+				object:_released(input)
+			end
 			for _, object in win.Binds do
 				if
 					object.Key
@@ -7594,3 +8749,5 @@ ixa.window = function(options)
 end
 
 return ixa
+
+
