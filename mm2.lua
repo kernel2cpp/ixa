@@ -1356,9 +1356,16 @@ local function attachKeybind(section, item, options)
 		end
 		return Current.InactiveText
 	end)
+	local function syncHotkeyList()
+		-- Every assigned bind must appear in the hotkey list (SHITARO-style).
+		win:SetHotkeyActive(object, object.Key ~= nil)
+	end
 	function object.Refresh()
 		setText(text, object.Listening and "..." or keyName(object.Key))
 		refresh(text)
+		if not object.Listening then
+			syncHotkeyList()
+		end
 		if object.OnKeyChanged then
 			object.OnKeyChanged()
 		end
@@ -1367,16 +1374,42 @@ local function attachKeybind(section, item, options)
 		object.Key = key
 		object.Refresh()
 	end
-	button.MouseButton1Click:Connect(function()
+	function object:SetMode(mode)
+		if mode ~= "Toggle" and mode ~= "Hold" then
+			return
+		end
+		if object.Mode == mode then
+			return
+		end
+		object.Mode = mode
+		if object.OnModeChanged then
+			object.OnModeChanged(mode)
+		end
+		syncHotkeyList()
+	end
+	local function openBindMenu()
+		win:OpenKeybindMenu(chip, object)
+	end
+	local function beginListen()
 		object.Listening = true
 		win.Listening = object
 		object.Refresh()
-	end)
-	button.MouseButton2Click:Connect(function()
-		win:OpenKeybindMenu(chip, object)
+	end
+	button.MouseButton1Click:Connect(beginListen)
+	button.MouseButton2Click:Connect(openBindMenu)
+	-- RMB on the whole function row opens the same bind settings menu (like SHITARO).
+	item.Frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			openBindMenu()
+		end
 	end)
 	object.Chip, object.Label = chip, text
+	object.OpenMenu = openBindMenu
+	object.BeginListen = beginListen
 	table.insert(win.Binds, object)
+	if object.Key then
+		syncHotkeyList()
+	end
 	return object
 end
 
@@ -1637,7 +1670,8 @@ function Section:Toggle(options)
 	end
 	local function syncHotkey()
 		if toggle.Keybind then
-			win:SetHotkeyActive(toggle.Keybind, toggle.Value)
+			-- Always list the bind when a key is assigned; do not depend on toggle state.
+			win:SetHotkeyActive(toggle.Keybind, toggle.Keybind.Key ~= nil)
 		end
 	end
 
@@ -1664,6 +1698,11 @@ function Section:Toggle(options)
 	hit.MouseButton1Click:Connect(function()
 		toggle:Set(not toggle.Value)
 	end)
+	hit.MouseButton2Click:Connect(function()
+		if toggle.Keybind and toggle.Keybind.OpenMenu then
+			toggle.Keybind.OpenMenu()
+		end
+	end)
 
 	local hotkeyName = options.KeybindName or (name == "Enabled" and self.Name) or name
 	options.KeybindName = hotkeyName
@@ -1681,6 +1720,7 @@ function Section:Toggle(options)
 				toggle:Set(false)
 			end
 		end
+		-- Keep list in sync; binding presence (not toggle value) decides visibility.
 		toggle.Keybind.OnKeyChanged = syncHotkey
 	end
 	render(false)
@@ -5291,13 +5331,21 @@ function Window:_buildKeybindMenu()
 	end
 	onToggle.MouseButton1Click:Connect(function()
 		if menu.Target then
-			menu.Target.Mode = "Toggle"
+			if menu.Target.SetMode then
+				menu.Target:SetMode("Toggle")
+			else
+				menu.Target.Mode = "Toggle"
+			end
 			menu.Paint(true)
 		end
 	end)
 	onHold.MouseButton1Click:Connect(function()
 		if menu.Target then
-			menu.Target.Mode = "Hold"
+			if menu.Target.SetMode then
+				menu.Target:SetMode("Hold")
+			else
+				menu.Target.Mode = "Hold"
+			end
 			menu.Paint(true)
 		end
 	end)
@@ -7545,5 +7593,3 @@ ixa.window = function(options)
 end
 
 return ixa
-
-
