@@ -1,3 +1,4 @@
+-- z
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -120,7 +121,7 @@ local Themes = {
 		HoveredElement = RGB(65, 48, 88),
 		Network = RGB(255, 255, 255),
 	},
-	Dark = darkTheme(RGB(18, 18, 21), RGB(96, 146, 255), RGB(160, 192, 255), RGB(238, 240, 246)),
+	Dark = darkTheme(RGB(6, 6, 6), RGB(236, 236, 236), RGB(255, 255, 255), RGB(255, 255, 255)),
 	Light = lightTheme(RGB(228, 228, 238), RGB(110, 86, 230), RGB(205, 198, 240), RGB(28, 26, 38)),
 	AMOLED = darkTheme(RGB(0, 0, 0), RGB(120, 170, 255), RGB(170, 205, 255)),
 	Winter = darkTheme(RGB(11, 19, 31), RGB(120, 190, 255), RGB(190, 226, 255), RGB(236, 246, 255)),
