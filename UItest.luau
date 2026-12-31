@@ -1,4 +1,3 @@
--- чевхуй
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -121,6 +120,7 @@ local Themes = {
 		HoveredElement = RGB(65, 48, 88),
 		Network = RGB(255, 255, 255),
 	},
+	Dark = darkTheme(RGB(18, 18, 21), RGB(96, 146, 255), RGB(160, 192, 255), RGB(238, 240, 246)),
 	Light = lightTheme(RGB(228, 228, 238), RGB(110, 86, 230), RGB(205, 198, 240), RGB(28, 26, 38)),
 	AMOLED = darkTheme(RGB(0, 0, 0), RGB(120, 170, 255), RGB(170, 205, 255)),
 	Winter = darkTheme(RGB(11, 19, 31), RGB(120, 190, 255), RGB(190, 226, 255), RGB(236, 246, 255)),
@@ -138,17 +138,11 @@ local Themes = {
 	Nord = darkTheme(RGB(35, 39, 49), RGB(136, 192, 208), RGB(180, 215, 230), RGB(229, 233, 240)),
 	Dracula = darkTheme(RGB(30, 31, 41), RGB(189, 147, 249), RGB(255, 150, 210), RGB(248, 248, 242)),
 	Slate = darkTheme(RGB(24, 27, 33), RGB(120, 150, 190), RGB(170, 195, 225)),
-	Mono = darkTheme(RGB(14, 14, 14), RGB(205, 205, 205), RGB(235, 235, 235), RGB(240, 240, 240)),
-	Lavender = lightTheme(RGB(234, 228, 250), RGB(145, 105, 240), RGB(215, 200, 250), RGB(40, 30, 60)),
-	Mint = lightTheme(RGB(218, 238, 228), RGB(40, 170, 120), RGB(180, 225, 200), RGB(22, 44, 36)),
-	Sky = lightTheme(RGB(218, 232, 248), RGB(50, 130, 230), RGB(170, 205, 245), RGB(22, 34, 54)),
-	Sakura = lightTheme(RGB(248, 228, 236), RGB(230, 90, 140), RGB(245, 190, 210), RGB(60, 28, 40)),
 }
 Themes.Obsidian = Themes.Default -- backwards compatibility
 local ThemeOrder = {
-	"Default", "Light", "AMOLED", "Winter", "Halloween", "Midnight", "Ocean", "Emerald", "Toxic",
-	"Crimson", "Rose", "Sunset", "Gold", "Mocha", "Cyberpunk", "Nord", "Dracula", "Slate", "Mono",
-	"Lavender", "Mint", "Sky", "Sakura",
+	"Default", "Dark", "Light", "AMOLED", "Winter", "Halloween", "Midnight", "Ocean", "Emerald", "Toxic",
+	"Crimson", "Rose", "Sunset", "Gold", "Mocha", "Cyberpunk", "Nord", "Dracula", "Slate",
 }
 local Casings = { "Normal", "Lower Case", "Upper Case", "Bold Case" }
 local Fonts = {
@@ -162,6 +156,31 @@ local Fonts = {
 	Arimo = "rbxasset://fonts/families/Arimo.json",
 }
 local FontOrder = { "Inter", "Builder Sans", "Roboto", "Montserrat", "Source Sans Pro", "Ubuntu", "Nunito", "Arimo" }
+-- extra fonts resolved from Roblox's built-in font enum at load time (skipped if one is missing)
+for _, entry in {
+	{ "Code", "Code" },
+	{ "Roboto Mono", "RobotoMono" },
+	{ "Gotham", "Gotham" },
+	{ "Arial", "Arial" },
+	{ "Highway", "Highway" },
+	{ "Oswald", "Oswald" },
+	{ "Titillium Web", "TitilliumWeb" },
+	{ "Josefin Sans", "JosefinSans" },
+	{ "Jura", "Jura" },
+	{ "Michroma", "Michroma" },
+	{ "Sarpanch", "Sarpanch" },
+	{ "Merriweather", "Merriweather" },
+	{ "Sci-Fi", "SciFi" },
+	{ "Arcade", "Arcade" },
+} do
+	local ok, family = pcall(function()
+		return Font.fromEnum(Enum.Font[entry[2]]).Family
+	end)
+	if ok and type(family) == "string" and family ~= "" then
+		Fonts[entry[1]] = family
+		table.insert(FontOrder, entry[1])
+	end
+end
 local WeightOrder = { "Regular", "Medium", "SemiBold", "Bold" }
 
 local Current = table.clone(Themes.Default)
@@ -5963,10 +5982,6 @@ function Window:_buildSeasonalDecorations()
 		snow:SetAttribute("SnowIndex", i)
 		table.insert(self.SeasonSnow, snow)
 	end
-	for _, spec in { { "Pumpkin", 0.9, 0.82 }, { "Ghost", 0.3, 0.86 }, { "Skull", 0.68, 0.88 }, { "Broom", 0.86, 0.3 } } do
-		table.insert(self.SeasonGhosts, buildHalloweenIcon(halloweenFx, spec[1], spec[2], spec[3], #self.SeasonGhosts + 1))
-	end
-	buildHalloweenWeb(halloweenFx)
 	self.SeasonClock = 0
 	self:_updateSeasonalDecorations(self.ThemeName)
 end
@@ -5984,7 +5999,7 @@ function Window:_updateSeasonalDecorations(name)
 			self:_updateThemeNetwork(0)
 		end
 	end)
-	local winter, halloween = name == "Winter", name == "Halloween"
+	local winter, halloween = false, false
 	self:_tintNetwork()
 	if winter and not self.WinterFader.Root.Visible then
 		self.WinterFader:Show(nil, "Soft")
@@ -6127,53 +6142,6 @@ function Window:_stepSeasonalDecorations(dt)
 		self:_updateThemeNetwork(self.ThemeNetworkClock)
 		self.ThemeNetworkClock %= networkInterval
 	end
-	if self.ThemeName == "Winter" then
-		for _, snow in self.SeasonSnow do
-			local index = snow:GetAttribute("SnowIndex")
-			local phase = ((index * 0.137) + clock * (0.055 + index % 4 * 0.012)) % 1
-			local x = 0.06 + ((index * 37) % 86) / 100 + math.sin(clock * 1.2 + index) * 0.012
-			snow.Position = UDim2.fromScale(x, phase)
-			snow.Rotation = math.sin(clock + index) * 18
-		end
-		local function garlandY(point)
-			return 3 + math.sin(point * math.pi) * 7 + math.sin(clock * 0.65 + point * 5) * 0.4
-		end
-		local width = math.max(self.SeasonFX.AbsoluteSize.X, 1)
-		for _, segment in self.GarlandSegments do
-			local index = segment:GetAttribute("SegmentIndex")
-			local p1, p2 = (index - 1) / 12, index / 12
-			local x1, x2 = 0.045 + p1 * 0.912, 0.045 + p2 * 0.912
-			local y1, y2 = garlandY(p1), garlandY(p2)
-			local dx, dy = (x2 - x1) * width, y2 - y1
-			segment.Position = UDim2.new((x1 + x2) / 2, 0, 0, (y1 + y2) / 2)
-			segment.Size = UDim2.new(x2 - x1, 0, 0, 1.25)
-			segment.Rotation = math.deg(math.atan2(dy, dx))
-		end
-		for _, light in self.SeasonLights do
-			local index = light.Bulb:GetAttribute("LightIndex")
-			local pulse = 0.52 + 0.48 * (0.5 + 0.5 * math.sin(clock * 2.8 + index * 0.91))
-			local sway = math.sin(clock * 1.35 + index * 0.7) * 1.0
-			local y = garlandY((index - 1) / 12)
-			light.Socket.Position = UDim2.new(light.X, sway, 0, y + 1)
-			light.Bulb.Position = UDim2.new(light.X, sway, 0, y + 4)
-			light.Glow.Position = UDim2.new(light.X, sway, 0, y + 4)
-			light.OuterGlow.Position = UDim2.new(light.X, sway, 0, y + 3)
-			light.Bulb.BackgroundColor3 = light.Color:Lerp(Color3.new(1, 1, 1), 0.22 + pulse * 0.22)
-			light.Bulb.BackgroundTransparency = 0.1 + (1 - pulse) * 0.15
-			light.Glow.BackgroundTransparency = 0.86 - pulse * 0.3
-			light.OuterGlow.BackgroundTransparency = 0.97 - pulse * 0.06
-			light.Bulb.Size = Offset(3, 4)
-			light.Bulb.Rotation = math.sin(clock * 1.35 + index * 0.7) * 3
-		end
-	elseif self.ThemeName == "Halloween" then
-		for _, accent in self.SeasonGhosts do
-			local index = accent:GetAttribute("FloatIndex")
-			local x, y = accent:GetAttribute("BaseX"), accent:GetAttribute("BaseY")
-			accent.Position =
-				UDim2.fromScale(x + math.sin(clock * 0.9 + index) * 0.004, y + math.sin(clock * 1.1 + index) * 0.009)
-			accent.Rotation = math.sin(clock * 0.8 + index) * 2
-		end
-	end
 end
 
 function Window:_tintNetwork()
@@ -6190,14 +6158,25 @@ function Window:_tintNetwork()
 	end
 end
 
-function Window:SetTheme(name, silent)
-	local theme = Themes[name]
-	if not theme then
-		return false
-	end
-	self.ThemeName = name
+local ThemeKeys = {
+	{ "Background", "Background" },
+	{ "Accent", "Accent" },
+	{ "Gradient", "Gradient" },
+	{ "Text", "Text" },
+	{ "Tab", "Tab" },
+	{ "Inline", "Inline" },
+	{ "Element", "Element" },
+	{ "Outline", "Outline" },
+	{ "HoveredElement", "Hovered Element" },
+	{ "InactiveText", "Inactive Text" },
+	{ "Network", "Background Lines" },
+}
+
+function Window:_applyColors(theme)
 	for key, value in theme do
-		Current[key] = value
+		if typeof(value) == "Color3" then
+			Current[key] = value
+		end
 	end
 	local seen = {}
 	for _, set in ByKey do
@@ -6214,6 +6193,16 @@ function Window:SetTheme(name, silent)
 			refresh(inst, "Fast")
 		end
 	end
+	self:_tintNetwork()
+end
+
+function Window:SetTheme(name, silent)
+	local theme = Themes[name]
+	if not theme then
+		return false
+	end
+	self.ThemeName = name
+	self:_applyColors(theme)
 	self:_updateSeasonalDecorations(name)
 	if not silent then
 		self:Notify({ Text = ('Theme set to "%s".'):format(name), Type = "success" })
@@ -6221,8 +6210,140 @@ function Window:SetTheme(name, silent)
 	return true
 end
 
+function Window:ThemeList()
+	local list = table.clone(ThemeOrder)
+	local custom = {}
+	for name in self.CustomThemes or {} do
+		table.insert(custom, name)
+	end
+	table.sort(custom)
+	for _, name in custom do
+		table.insert(list, name)
+	end
+	return list
+end
+
 function Window:GetThemes()
-	return table.clone(ThemeOrder)
+	return self:ThemeList()
+end
+
+function Window:IsBuiltinTheme(name)
+	for _, builtin in ThemeOrder do
+		if builtin == name then
+			return true
+		end
+	end
+	return name == "Obsidian"
+end
+
+-- colors: { Background = Color3, Accent = Color3, ... }; missing keys fall back to Default
+function Window:AddCustomTheme(name, colors)
+	if type(name) ~= "string" or name == "" or self:IsBuiltinTheme(name) then
+		return false
+	end
+	local theme = {}
+	for _, entry in ThemeKeys do
+		local value = colors[entry[1]]
+		theme[entry[1]] = typeof(value) == "Color3" and value or Themes.Default[entry[1]]
+	end
+	theme.Shadow = BLACK
+	self.CustomThemes = self.CustomThemes or {}
+	self.CustomThemes[name] = theme
+	Themes[name] = theme
+	return true
+end
+
+function Window:RemoveCustomTheme(name)
+	if not (self.CustomThemes and self.CustomThemes[name]) then
+		return false
+	end
+	self.CustomThemes[name] = nil
+	Themes[name] = nil
+	if self.ThemeName == name then
+		self:SetTheme("Default", true)
+	end
+	return true
+end
+
+-- stores custom themes inside configs (hidden flag, no control needed)
+function Window:_registerCustomThemeFlag(onChanged)
+	self.Flags["Menu/CustomThemes"] = {
+		Proxy = {
+			Get = function()
+				local out = {}
+				for name, theme in self.CustomThemes or {} do
+					local data = {}
+					for _, entry in ThemeKeys do
+						local color = theme[entry[1]]
+						if typeof(color) == "Color3" then
+							data[entry[1]] = color:ToHex()
+						end
+					end
+					out[name] = data
+				end
+				return out
+			end,
+			Set = function(value)
+				assert(type(value) == "table", "bad custom themes")
+				for old in table.clone(self.CustomThemes or {}) do
+					Themes[old] = nil
+				end
+				self.CustomThemes = {}
+				for name, data in value do
+					if type(name) == "string" and type(data) == "table" then
+						local colors = {}
+						for _, entry in ThemeKeys do
+							local hex = data[entry[1]]
+							if type(hex) == "string" then
+								local ok, color = pcall(Color3.fromHex, hex)
+								if ok then
+									colors[entry[1]] = color
+								end
+							end
+						end
+						self:AddCustomTheme(name, colors)
+					end
+				end
+				if not Themes[self.ThemeName] then
+					self:SetTheme("Default", true)
+				end
+				if onChanged then
+					onChanged()
+				end
+			end,
+		},
+	}
+end
+
+function Window:SetWatermarkItem(key, value)
+	local state = self.WatermarkState
+	if not state or state[key] == nil then
+		return false
+	end
+	state[key] = value and true or false
+	if self.WatermarkApply then
+		self.WatermarkApply()
+	end
+	return true
+end
+
+-- { key, label, default } in the order they appear in Settings
+function Window:GetWatermarkOptions()
+	return {
+		{ "Brand", "Logo & Title", true },
+		{ "User", "Username", true },
+		{ "Fps", "FPS", true },
+		{ "Ping", "Ping", true },
+		{ "Time", "Time", true },
+		{ "Seconds", "Show Seconds", false },
+		{ "Date", "Date", false },
+		{ "Players", "Players", false },
+		{ "Memory", "Memory", false },
+		{ "Session", "Session Time", false },
+		{ "Place", "Game Name", false },
+		{ "Executor", "Executor", false },
+		{ "Position", "Position", false },
+	}
 end
 
 function Window:SetCasing(name, silent)
@@ -7920,14 +8041,27 @@ function Window:BuildSettings(tab)
 		warm = 1.1,
 	})
 
+	local themeDropdown, syncEditor
+	self:_registerCustomThemeFlag(function()
+		if themeDropdown then
+			themeDropdown:SetOptions(self:ThemeList())
+			themeDropdown:Set(self.ThemeName, true)
+		end
+		if syncEditor then
+			syncEditor()
+		end
+	end)
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
-	menu:Dropdown({
+	themeDropdown = menu:Dropdown({
 		Name = "Theme",
-		Options = ThemeOrder,
+		Options = self:ThemeList(),
 		Default = self.ThemeName or "Default",
 		Callback = function(value)
 			if value and value ~= self.ThemeName then
 				self:SetTheme(value, true)
+			end
+			if syncEditor then
+				syncEditor()
 			end
 		end,
 	})
@@ -7935,7 +8069,6 @@ function Window:BuildSettings(tab)
 		Name = "Casing",
 		Options = Casings,
 		Default = "Normal",
-		NoSave = true,
 		Callback = function(value)
 			self:SetCasing(value)
 		end,
@@ -7966,7 +8099,6 @@ function Window:BuildSettings(tab)
 		Name = "Font",
 		Options = FontOrder,
 		Default = "Inter",
-		NoSave = true,
 		Callback = function(value)
 			self:SetFont(value)
 		end,
@@ -7975,9 +8107,124 @@ function Window:BuildSettings(tab)
 		Name = "Text Weight",
 		Options = WeightOrder,
 		Default = BodyWeight.Name,
-		NoSave = true,
 		Callback = function(value)
 			self:SetTextWeight(value)
+		end,
+	})
+
+	-- ===== custom theme editor =====
+	local editor = tab:Section({ Name = "Theme Editor", Icon = "cube", Side = 2 })
+	local editorColors, pickers, previewGen = {}, {}, 0
+	for _, entry in ThemeKeys do
+		editorColors[entry[1]] = Current[entry[1]]
+	end
+	local function previewEditor()
+		previewGen += 1
+		local gen = previewGen
+		task.delay(0.1, function()
+			if gen == previewGen then
+				self:_applyColors(editorColors)
+			end
+		end)
+	end
+	local function setEditorColor(key, color)
+		editorColors[key] = color
+		if pickers[key] then
+			pickers[key]:Set(color, nil, true)
+		end
+	end
+	syncEditor = function()
+		for _, entry in ThemeKeys do
+			setEditorColor(entry[1], Current[entry[1]])
+		end
+	end
+	local nameBox = editor:Textbox({ Placeholder = "Theme name", NoSave = true })
+	for _, entry in ThemeKeys do
+		local key = entry[1]
+		pickers[key] = editor:Colorpicker({
+			Name = entry[2],
+			Default = Current[key],
+			NoSave = true,
+			Callback = function(color)
+				if editorColors[key] ~= color then
+					editorColors[key] = color
+					previewEditor()
+				end
+			end,
+		})
+	end
+	editor:Button({
+		Name = "Generate From Main Colors",
+		Callback = function()
+			local bg, accent, gradient, text =
+				editorColors.Background, editorColors.Accent, editorColors.Gradient, editorColors.Text
+			local brightness = bg.R * 0.299 + bg.G * 0.587 + bg.B * 0.114
+			local theme = brightness > 0.5 and lightTheme(bg, accent, gradient, text)
+				or darkTheme(bg, accent, gradient, text)
+			for _, entry in ThemeKeys do
+				setEditorColor(entry[1], theme[entry[1]])
+			end
+			previewEditor()
+		end,
+	})
+	editor:Button({
+		Name = "Load Current Theme",
+		Callback = function()
+			syncEditor()
+			self:Notify({ Text = "Loaded the colors of the current theme.", Type = "info" })
+		end,
+	})
+	editor:Button({
+		Name = "Save Theme",
+		Callback = function()
+			local name = string.sub(string.gsub(nameBox.Instance.Text, "^%s*(.-)%s*$", "%1"), 1, 24)
+			if name == "" then
+				self:Notify({ Text = "Enter a theme name first.", Type = "warning" })
+				return
+			end
+			if self:IsBuiltinTheme(name) then
+				self:Notify({ Text = "That name belongs to a built-in theme.", Type = "warning" })
+				return
+			end
+			self:AddCustomTheme(name, editorColors)
+			self:SetTheme(name, true)
+			themeDropdown:SetOptions(self:ThemeList())
+			themeDropdown:Set(name, true)
+			self:Notify({ Text = ('Saved theme "%s". It is stored in your config.'):format(name), Type = "success" })
+		end,
+	})
+	editor:Button({
+		Name = "Delete Current Theme",
+		Callback = function()
+			local name = self.ThemeName
+			if not self:RemoveCustomTheme(name) then
+				self:Notify({ Text = "Select one of your custom themes first.", Type = "warning" })
+				return
+			end
+			themeDropdown:SetOptions(self:ThemeList())
+			themeDropdown:Set(self.ThemeName, true)
+			syncEditor()
+			self:Notify({ Text = ('Deleted theme "%s".'):format(name), Type = "info" })
+		end,
+	})
+
+	local watermarkSection = tab:Section({ Name = "Watermark", Icon = "cube", Side = 2 })
+	for _, entry in self:GetWatermarkOptions() do
+		local key = entry[1]
+		watermarkSection:Toggle({
+			Name = entry[2],
+			Default = entry[3],
+			Callback = function(value)
+				self:SetWatermarkItem(key, value)
+			end,
+		})
+	end
+	watermarkSection:Dropdown({
+		Name = "Time Format",
+		Options = { "24-hour", "12-hour" },
+		Default = "24-hour",
+		Callback = function(value)
+			self:SetWatermarkItem("Format24", value ~= "12-hour")
 		end,
 	})
 
@@ -8177,39 +8424,179 @@ function Window:_buildWatermark(options)
 	title.LayoutOrder = 2
 
 	local infoCard, infoBody = makeCard("PlayerCard", 2, 13, 8)
-	local avatar = new("ImageLabel", {
-		Name = "Avatar",
-		Size = Offset(22, 22),
-		BackgroundTransparency = 0.3,
-		Bg = "Background",
-		Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
-		ScaleType = Enum.ScaleType.Crop,
-		Radius = 99,
-		LayoutOrder = 1,
-		ZIndex = 906,
-	}, infoBody)
-	local avatarStroke = Instance.new("UIStroke")
-	avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
-	bind(avatarStroke, "Color", "Outline")
-	avatarStroke.Parent = avatar
-	local userText = new("TextLabel", {
-		Name = "PlayerName",
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = Offset(0, 20),
-		BackgroundTransparency = 1,
-		Text = player and player.DisplayName or "Player",
-		TextSize = 14,
-		Weight = Enum.FontWeight.Medium,
-		Fg = "Text",
-		ZIndex = 906,
-	}, infoBody)
-	userText.LayoutOrder = 2
-	local function divider(order)
-		local holder = new(
-			"Frame",
-			{ Name = "Divider", Size = Offset(14, 16), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 906 },
-			infoBody
-		)
+	local Stats = game:GetService("Stats")
+	local state = {
+		Brand = true,
+		User = true,
+		Fps = true,
+		Ping = true,
+		Time = true,
+		Date = false,
+		Players = false,
+		Memory = false,
+		Session = false,
+		Place = false,
+		Executor = false,
+		Position = false,
+		Seconds = false,
+		Format24 = true,
+	}
+	self.WatermarkState = state
+	local startTime = os.time()
+	local placeName = game.Name
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+		end)
+		if ok and info and info.Name then
+			placeName = info.Name
+		end
+	end)
+	local executorName = "Unknown"
+	if typeof(identifyexecutor) == "function" then
+		local ok, name = pcall(identifyexecutor)
+		if ok and name then
+			executorName = tostring(name)
+		end
+	end
+	local function clip(text, limit)
+		if #text > limit then
+			return string.sub(text, 1, limit - 1) .. "…"
+		end
+		return text
+	end
+	-- Key, icon ("avatar" / "clock" / icon name), value getter. Only enabled items are evaluated.
+	local specs = {
+		{
+			"User",
+			"avatar",
+			function()
+				return player and player.DisplayName or "Player"
+			end,
+		},
+		{
+			"Fps",
+			"layout",
+			function()
+				local now, frames = os.clock(), self.WatermarkFrames or 0
+				local lastAt, lastFrames = self.WatermarkFpsAt, self.WatermarkFpsFrames
+				self.WatermarkFpsAt, self.WatermarkFpsFrames = now, frames
+				if lastAt and now > lastAt and frames > (lastFrames or 0) then
+					return tostring(math.floor((frames - lastFrames) / (now - lastAt) + 0.5)) .. " fps"
+				end
+				local ok, fps = pcall(function()
+					return workspace:GetRealPhysicsFPS()
+				end)
+				return ok and type(fps) == "number" and (tostring(math.floor(fps + 0.5)) .. " fps") or nil
+			end,
+		},
+		{
+			"Ping",
+			"globe",
+			function()
+				local ok, ping = pcall(function()
+					return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+				end)
+				return ok and type(ping) == "number" and (tostring(math.floor(ping + 0.5)) .. "ms") or nil
+			end,
+		},
+		{
+			"Time",
+			"clock",
+			function()
+				local fmt
+				if state.Format24 then
+					fmt = state.Seconds and "%H:%M:%S" or "%H:%M"
+				else
+					fmt = state.Seconds and "%I:%M:%S %p" or "%I:%M %p"
+				end
+				return os.date(fmt)
+			end,
+		},
+		{
+			"Date",
+			"file",
+			function()
+				return os.date("%d.%m.%Y")
+			end,
+		},
+		{
+			"Players",
+			"user",
+			function()
+				return ("%d/%d"):format(#Players:GetPlayers(), Players.MaxPlayers)
+			end,
+		},
+		{
+			"Memory",
+			"cube",
+			function()
+				local ok, mb = pcall(function()
+					return Stats:GetTotalMemoryUsageMb()
+				end)
+				return ok and type(mb) == "number" and (tostring(math.floor(mb + 0.5)) .. " MB") or nil
+			end,
+		},
+		{
+			"Session",
+			"clock",
+			function()
+				local t = math.max(os.time() - startTime, 0)
+				return ("%02d:%02d:%02d"):format(t // 3600, t // 60 % 60, t % 60)
+			end,
+		},
+		{
+			"Place",
+			"bullet",
+			function()
+				return clip(placeName, 26)
+			end,
+		},
+		{
+			"Executor",
+			"gear",
+			function()
+				return clip(executorName, 20)
+			end,
+		},
+		{
+			"Position",
+			"target",
+			function()
+				local character = player and player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if not root then
+					return "—"
+				end
+				local p = root.Position
+				return ("%d, %d, %d"):format(math.floor(p.X + 0.5), math.floor(p.Y + 0.5), math.floor(p.Z + 0.5))
+			end,
+		},
+	}
+	local items, labels = {}, {}
+	for index, spec in specs do
+		local key, iconName, getter = spec[1], spec[2], spec[3]
+		local group = new("Frame", {
+			Name = "Item" .. key,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = Offset(0, 30),
+			BackgroundTransparency = 1,
+			LayoutOrder = index,
+			ZIndex = 906,
+		}, infoBody)
+		local groupLayout = Instance.new("UIListLayout")
+		groupLayout.FillDirection = Enum.FillDirection.Horizontal
+		groupLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		groupLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		groupLayout.Padding = UDim.new(0, 8)
+		groupLayout.Parent = group
+		local divider = new("Frame", {
+			Name = "Divider",
+			Size = Offset(14, 16),
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			ZIndex = 906,
+		}, group)
 		local line = new("Frame", {
 			AnchorPoint = Vec2(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -8217,7 +8604,7 @@ function Window:_buildWatermark(options)
 			Bg = "Gradient",
 			BackgroundTransparency = 0.62,
 			ZIndex = 906,
-		}, holder)
+		}, divider)
 		local fade = Instance.new("UIGradient")
 		fade.Rotation = 90
 		fade.Transparency = NumberSequence.new({
@@ -8226,71 +8613,73 @@ function Window:_buildWatermark(options)
 			NumberSequenceKeypoint.new(1, 0.85),
 		})
 		fade.Parent = line
+		if iconName == "avatar" then
+			local avatar = new("ImageLabel", {
+				Name = "Avatar",
+				Size = Offset(22, 22),
+				BackgroundTransparency = 0.3,
+				Bg = "Background",
+				Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
+				ScaleType = Enum.ScaleType.Crop,
+				Radius = 99,
+				LayoutOrder = 1,
+				ZIndex = 906,
+			}, group)
+			local avatarStroke = Instance.new("UIStroke")
+			avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
+			bind(avatarStroke, "Color", "Outline")
+			avatarStroke.Parent = avatar
+		elseif iconName == "clock" then
+			makeIxaClock(group, 15, 1)
+		else
+			makeIcon(group, iconName, 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 1
+		end
+		local text = new("TextLabel", {
+			Name = key,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = Offset(0, 20),
+			BackgroundTransparency = 1,
+			Text = "",
+			TextSize = 14,
+			Weight = Enum.FontWeight.Medium,
+			Fg = "Text",
+			ZIndex = 906,
+		}, group)
+		text.LayoutOrder = 2
+		table.insert(items, { Key = key, Group = group, Divider = divider, Label = text, Get = getter })
+		labels[key] = text
 	end
-	divider(3)
-	makeIcon(infoBody, "layout", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 4
-	local fpsText = new("TextLabel", {
-		Name = "Fps",
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = Offset(0, 20),
-		BackgroundTransparency = 1,
-		Text = "0",
-		TextSize = 14,
-		Weight = Enum.FontWeight.Medium,
-		Fg = "Text",
-		ZIndex = 906,
-	}, infoBody)
-	fpsText.LayoutOrder = 5
-	divider(6)
-	makeIcon(infoBody, "globe", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 7
-	local pingText = new("TextLabel", {
-		Name = "Ping",
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = Offset(0, 20),
-		BackgroundTransparency = 1,
-		Text = "0ms",
-		TextSize = 14,
-		Weight = Enum.FontWeight.Medium,
-		Fg = "Text",
-		ZIndex = 906,
-	}, infoBody)
-	pingText.LayoutOrder = 8
-	divider(9)
-	makeIxaClock(infoBody, 15, 10)
-	local timeText = new("TextLabel", {
-		Name = "Time",
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = Offset(0, 20),
-		BackgroundTransparency = 1,
-		Text = os.date("%H:%M"),
-		TextSize = 14,
-		Weight = Enum.FontWeight.Medium,
-		Fg = "Text",
-		ZIndex = 906,
-	}, infoBody)
-	timeText.LayoutOrder = 11
 
-	self.WatermarkClockUpdate = function()
-		if player then
-			userText.Text = player.DisplayName
+	local function updateTexts()
+		for _, item in items do
+			if state[item.Key] then
+				local ok, value = pcall(item.Get)
+				if ok and value and item.Label.Text ~= value then
+					setText(item.Label, value)
+				end
+			end
 		end
-		local okFps, fps = pcall(function()
-			return workspace:GetRealPhysicsFPS()
-		end)
-		if okFps and type(fps) == "number" then
-			fpsText.Text = tostring(math.floor(fps + 0.5))
-		end
-		local okPing, ping = pcall(function()
-			return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-		end)
-		if okPing and type(ping) == "number" then
-			pingText.Text = tostring(math.floor(ping + 0.5)) .. "ms"
-		end
-		timeText.Text = os.date("%H:%M")
 	end
+	local function applyVisibility()
+		local first = true
+		for _, item in items do
+			local on = state[item.Key] == true
+			item.Group.Visible = on
+			if on then
+				item.Divider.Visible = not first
+				first = false
+			end
+		end
+		infoCard.Visible = not first
+		brandCard.Visible = state.Brand == true
+		updateTexts()
+	end
+	self.WatermarkClockUpdate = updateTexts
+	self.WatermarkApply = applyVisibility
+	applyVisibility()
 	self.Watermark = frame
 	self.WatermarkFader = newFader(frame)
-	self.WatermarkParts = { User = userText }
+	self.WatermarkParts = { User = labels.User }
 	self.WatermarkLayout = function()
 		self:_placeOverlays()
 	end
@@ -8872,6 +9261,7 @@ function ixa.new(options)
 		clock += dt
 		colorClock += dt
 		watermarkClock += dt
+		win.WatermarkFrames = (win.WatermarkFrames or 0) + 1
 		if win.WatermarkClockUpdate and watermarkClock >= 1 then
 			watermarkClock %= 1
 			win.WatermarkClockUpdate()
