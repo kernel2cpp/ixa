@@ -66,47 +66,8 @@ local Metrics = {
 	ChipGap = 2,
 }
 
-local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-
--- dark theme generated from a background, an accent and a gradient colour
-local function darkTheme(bg, accent, gradient, text)
-	text = text or WHITE:Lerp(accent, 0.06)
-	return {
-		Background = bg,
-		Tab = bg:Lerp(accent, 0.045),
-		Outline = bg:Lerp(accent, 0.26),
-		Inline = bg:Lerp(accent, 0.075),
-		Text = text,
-		InactiveText = text:Lerp(bg, 0.37),
-		Accent = accent,
-		Element = bg:Lerp(accent, 0.09),
-		Gradient = gradient,
-		Shadow = BLACK,
-		HoveredElement = bg:Lerp(accent, 0.30),
-		Network = gradient,
-	}
-end
-
--- light theme: surfaces get lighter the closer they are to the user
-local function lightTheme(bg, accent, gradient, text)
-	return {
-		Background = bg,
-		Tab = bg:Lerp(WHITE, 0.35),
-		Outline = bg:Lerp(accent, 0.28):Lerp(BLACK, 0.06),
-		Inline = bg:Lerp(WHITE, 0.55),
-		Text = text,
-		InactiveText = text:Lerp(bg, 0.45),
-		Accent = accent,
-		Element = bg:Lerp(WHITE, 0.72),
-		Gradient = gradient,
-		Shadow = BLACK,
-		HoveredElement = bg:Lerp(accent, 0.22),
-		Network = accent,
-	}
-end
-
 local Themes = {
-	Default = {
+	Obsidian = {
 		Background = RGB(20, 16, 28),
 		Tab = RGB(27, 21, 38),
 		Outline = RGB(62, 48, 82),
@@ -118,31 +79,7 @@ local Themes = {
 		Gradient = RGB(203, 179, 255),
 		Shadow = RGB(0, 0, 0),
 		HoveredElement = RGB(65, 48, 88),
-		Network = RGB(255, 255, 255),
 	},
-	Dark = darkTheme(RGB(6, 6, 6), RGB(236, 236, 236), RGB(255, 255, 255), RGB(255, 255, 255)),
-	Light = lightTheme(RGB(228, 228, 238), RGB(110, 86, 230), RGB(205, 198, 240), RGB(28, 26, 38)),
-	AMOLED = darkTheme(RGB(0, 0, 0), RGB(120, 170, 255), RGB(170, 205, 255)),
-	Winter = darkTheme(RGB(11, 19, 31), RGB(120, 190, 255), RGB(190, 226, 255), RGB(236, 246, 255)),
-	Halloween = darkTheme(RGB(17, 11, 20), RGB(255, 125, 30), RGB(255, 170, 80), RGB(255, 240, 225)),
-	Midnight = darkTheme(RGB(8, 12, 28), RGB(88, 130, 255), RGB(150, 180, 255)),
-	Ocean = darkTheme(RGB(7, 22, 28), RGB(45, 200, 205), RGB(130, 235, 235)),
-	Emerald = darkTheme(RGB(8, 22, 16), RGB(52, 211, 130), RGB(140, 240, 185)),
-	Toxic = darkTheme(RGB(12, 16, 8), RGB(170, 255, 60), RGB(210, 255, 130)),
-	Crimson = darkTheme(RGB(24, 8, 10), RGB(240, 60, 70), RGB(255, 140, 145)),
-	Rose = darkTheme(RGB(28, 12, 20), RGB(255, 105, 160), RGB(255, 170, 205)),
-	Sunset = darkTheme(RGB(26, 14, 10), RGB(255, 140, 66), RGB(255, 190, 120)),
-	Gold = darkTheme(RGB(22, 18, 8), RGB(240, 190, 50), RGB(255, 225, 140)),
-	Mocha = darkTheme(RGB(26, 18, 14), RGB(205, 150, 100), RGB(235, 195, 150), RGB(245, 232, 220)),
-	Cyberpunk = darkTheme(RGB(12, 8, 26), RGB(255, 40, 170), RGB(0, 235, 255), RGB(240, 240, 255)),
-	Nord = darkTheme(RGB(35, 39, 49), RGB(136, 192, 208), RGB(180, 215, 230), RGB(229, 233, 240)),
-	Dracula = darkTheme(RGB(30, 31, 41), RGB(189, 147, 249), RGB(255, 150, 210), RGB(248, 248, 242)),
-	Slate = darkTheme(RGB(24, 27, 33), RGB(120, 150, 190), RGB(170, 195, 225)),
-}
-Themes.Obsidian = Themes.Default -- backwards compatibility
-local ThemeOrder = {
-	"Default", "Dark", "Light", "AMOLED", "Winter", "Halloween", "Midnight", "Ocean", "Emerald", "Toxic",
-	"Crimson", "Rose", "Sunset", "Gold", "Mocha", "Cyberpunk", "Nord", "Dracula", "Slate",
 }
 local Casings = { "Normal", "Lower Case", "Upper Case", "Bold Case" }
 local Fonts = {
@@ -156,34 +93,9 @@ local Fonts = {
 	Arimo = "rbxasset://fonts/families/Arimo.json",
 }
 local FontOrder = { "Inter", "Builder Sans", "Roboto", "Montserrat", "Source Sans Pro", "Ubuntu", "Nunito", "Arimo" }
--- extra fonts resolved from Roblox's built-in font enum at load time (skipped if one is missing)
-for _, entry in {
-	{ "Code", "Code" },
-	{ "Roboto Mono", "RobotoMono" },
-	{ "Gotham", "Gotham" },
-	{ "Arial", "Arial" },
-	{ "Highway", "Highway" },
-	{ "Oswald", "Oswald" },
-	{ "Titillium Web", "TitilliumWeb" },
-	{ "Josefin Sans", "JosefinSans" },
-	{ "Jura", "Jura" },
-	{ "Michroma", "Michroma" },
-	{ "Sarpanch", "Sarpanch" },
-	{ "Merriweather", "Merriweather" },
-	{ "Sci-Fi", "SciFi" },
-	{ "Arcade", "Arcade" },
-} do
-	local ok, family = pcall(function()
-		return Font.fromEnum(Enum.Font[entry[2]]).Family
-	end)
-	if ok and type(family) == "string" and family ~= "" then
-		Fonts[entry[1]] = family
-		table.insert(FontOrder, entry[1])
-	end
-end
 local WeightOrder = { "Regular", "Medium", "SemiBold", "Bold" }
 
-local Current = table.clone(Themes.Default)
+local Current = table.clone(Themes.Obsidian)
 local Casing = "Normal"
 local FontFamily = INTER
 local BodyWeight = Enum.FontWeight.SemiBold
@@ -1693,7 +1605,6 @@ local function register(section, object, options, item)
 	return flag
 end
 
--- function binds (right click menu on a function row), forward declarations
 local createBind
 local registerBind
 
@@ -1729,9 +1640,6 @@ local function uniqueFlag(win, base, probe)
 	return flag
 end
 
--- touch devices: holding a row works as a right click. the returned function
--- reports (once) that the press that just ended was a long press, so the
--- click that follows it can be ignored
 local function attachLongPress(win, inst, callback)
 	local token, fired = 0, false
 	inst.InputBegan:Connect(function(input)
@@ -1857,7 +1765,6 @@ function Section:Toggle(options)
 
 	local hotkeyName = options.KeybindName or (name == "Enabled" and self.Name) or name
 	options.KeybindName = hotkeyName
-	-- the colour swatch stays inline, binds live in the right click menu
 	local _, color = addInlineControls(
 		self,
 		item,
@@ -2018,15 +1925,6 @@ local function spotFromString(text)
 	return UDim2.new(tonumber(a), tonumber(b), tonumber(c), tonumber(d))
 end
 
--- spec:
---   Name      text shown in the menu header and in the hotkey list
---   Mode      true when the function can be toggled / held (toggle, slider)
---   Fire      function(active) switches the function
---   State     function() -> bool, is the function active right now
---   Press     optional function(), used by the hotkey list switch
---   Art       show the little switch in the hotkey list
---   Icon      optional icon for the mobile pad
---   Value     optional { Min, Max, Step, Dec, Suffix, Default } (sliders)
 createBind = function(section, item, spec)
 	local win = section.Window
 	local limits = spec.Value
@@ -2065,7 +1963,6 @@ createBind = function(section, item, spec)
 		return text .. (limits.Suffix or "")
 	end
 
-	-- every bound function lives in the hotkey list, lit while it is active
 	local function syncHotkey()
 		if not object.Key then
 			win:RemoveHotkey(object)
@@ -2083,7 +1980,6 @@ createBind = function(section, item, spec)
 		})
 	end
 
-	------------------------------------------------------------------ mobile pad
 	local pad
 	local padLit, padHeld = false, false
 
@@ -2156,7 +2052,6 @@ createBind = function(section, item, spec)
 			end
 			return UserInputService:GetMouseLocation()
 		end
-		-- pressed: finger/mouse went down, wasDragged: the pad was moved instead of used
 		local function act(pressed, wasDragged)
 			if not spec.Mode then
 				if not pressed and not wasDragged then
@@ -2251,7 +2146,6 @@ createBind = function(section, item, spec)
 		end
 	end
 
-	------------------------------------------------------------------ right click menu
 	local menu
 	local chipText, chipStroke, chipLine
 	local modePill, modeHalf
@@ -2317,8 +2211,6 @@ createBind = function(section, item, spec)
 		menu.Frame.Size = Offset(BIND_W, menu.Height)
 	end
 
-	-- the menu sits next to the column the row lives in (or on its other side
-	-- when there is no room) and is centred on the row
 	local function targetPoint()
 		local column = section.Column and section.Column.Scroll or item.Frame
 		local cp, cs = column.AbsolutePosition, column.AbsoluteSize
@@ -2386,7 +2278,6 @@ createBind = function(section, item, spec)
 			object:Hunt(false)
 		end
 
-		-- header: icon + function name
 		local head = new("Frame", { Bg = "Tab", Size = Offset(BIND_W, BIND_HEAD), Radius = Metrics.PopupRadius }, body)
 		new("Frame", { Bg = "Tab", Position = Offset(0, BIND_HEAD - 8), Size = Offset(BIND_W, 8) }, head)
 		local icon = makeIcon(head, "key", 13, "Accent", "Tab", { Position = Offset(0, floor((BIND_HEAD - 13) / 2)) })
@@ -2414,7 +2305,6 @@ createBind = function(section, item, spec)
 			return row
 		end
 
-		-- a slider row, same look as the sliders in the window
 		local function addSlider(caption, minimum, maximum, get, set, format)
 			local row = addRow(34)
 			label(row, { Text = caption, Fg = "InactiveText", X = 1, W = 90 })
@@ -2445,7 +2335,6 @@ createBind = function(section, item, spec)
 			return render
 		end
 
-		-- mobile only: floating on-screen button for this function
 		if isMobile(win) then
 			local row = addRow(22)
 			label(row, { Text = "Button", Fg = "InactiveText", X = 1, W = 80, RowH = 22 })
@@ -2487,7 +2376,6 @@ createBind = function(section, item, spec)
 			end)
 		end
 
-		-- key row: click the chip and press a key, the cross clears it
 		do
 			local row = addRow(22)
 			label(row, { Text = "Bind", Fg = "InactiveText", X = 1, W = 50, RowH = 22 })
@@ -2553,7 +2441,6 @@ createBind = function(section, item, spec)
 			end)
 		end
 
-		-- sliders: value applied while the bind is active
 		if limits then
 			renderValue = addSlider("Value", limits.Min, limits.Max, function()
 				return object.Value
@@ -2562,7 +2449,6 @@ createBind = function(section, item, spec)
 			end, formatValue)
 		end
 
-		-- toggle / hold
 		if object.HasMode then
 			local row = addRow(24)
 			modeHalf = floor((inner - BIND_GAP) / 2)
@@ -2594,7 +2480,6 @@ createBind = function(section, item, spec)
 		end
 	end
 
-	------------------------------------------------------------------ public api
 	function object:SetKey(key, quiet)
 		if type(key) == "string" then
 			key = parseKey(key)
@@ -2744,7 +2629,6 @@ createBind = function(section, item, spec)
 				captureConnection:Disconnect()
 				captureConnection = nil
 			end
-			-- released a frame later so the key that was just bound cannot fire the function
 			task.defer(function()
 				if win.Capturing == object and not object.Hunting then
 					win.Capturing = nil
@@ -2793,7 +2677,6 @@ createBind = function(section, item, spec)
 		return true
 	end
 
-	-- right click (or a long press on touch) on a gui button opens the menu
 	function object:Attach(button, plain)
 		button.MouseButton2Click:Connect(function()
 			object:Flip()
@@ -2848,7 +2731,6 @@ createBind = function(section, item, spec)
 	return object
 end
 
--- saved with the rest of the config. "/Key" keeps the old { Key, Mode } format
 registerBind = function(win, flag, object)
 	local function add(suffix, get, set)
 		win.Flags[flag .. suffix] = { Proxy = { Get = get, Set = set } }
@@ -2949,8 +2831,6 @@ function Section:Slider(options)
 	end)
 	slider:Set(options.Default or minimum, true, false)
 
-	-- right click menu: the bind sets the slider to its own value while active
-	-- and puts the old value back when it is released
 	local original
 	slider.Keybind = createBind(self, item, {
 		Name = options.KeybindName or options.Name,
@@ -3444,7 +3324,6 @@ function Section:Button(options)
 		setWidth(trackWidth(win))
 	end)
 	local object = { Item = item, Instance = button, Callback = options.Callback }
-	-- right click menu: a bound button runs its callback when the key is pressed
 	object.Keybind = createBind(self, item, {
 		Name = options.KeybindName or options.Name,
 		Mode = false,
@@ -5409,7 +5288,6 @@ function Window:_layoutHotkeys(animated)
 		local entry = entries[object]
 		entry.NameWidth = math.ceil(entry.Label.TextBounds.X)
 	end
-	-- shorter names first, like the original list
 	table.sort(self.HotkeyOrder, function(a, b)
 		local ea, eb = entries[a], entries[b]
 		if ea.NameWidth ~= eb.NameWidth then
@@ -5464,8 +5342,6 @@ local function setHotkeyWorth(entry, worth)
 	end
 end
 
--- data: { Name, Key (text), Worth (text), Lit, Art (show switch), Press }
--- the row exists as long as the object has a key, Lit only changes the switch
 function Window:SetHotkey(object, data)
 	local entry = self.HotkeyEntries[object]
 	if entry then
@@ -5616,7 +5492,6 @@ function Window:RemoveHotkey(object)
 	end
 end
 
--- old entry point, kept for scripts that call it directly
 function Window:SetHotkeyActive(object, active)
 	if active and object.Key ~= nil then
 		self:SetHotkey(object, { Name = object.Name or "Key", Key = keyName(object.Key) })
@@ -5864,7 +5739,7 @@ function Window:_buildSeasonalDecorations()
 	}, fx)
 	self.ThemeNetwork = themeNetwork
 	local rng = Random.new(1337)
-	for index = 1, 30 do
+	for index = 1, 56 do
 		local angle, speed = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0.015, 0.035)
 		local dot = new("Frame", {
 			Name = "NetworkPoint",
@@ -5884,7 +5759,7 @@ function Window:_buildSeasonalDecorations()
 			VY = math.sin(angle) * speed,
 		})
 	end
-	local lineCount = UserInputService.TouchEnabled and 60 or 90
+	local lineCount = UserInputService.TouchEnabled and 96 or 150
 	for index = 1, lineCount do
 		table.insert(
 			self.ThemeLines,
@@ -6000,7 +5875,6 @@ function Window:_updateSeasonalDecorations(name)
 		end
 	end)
 	local winter, halloween = false, false
-	self:_tintNetwork()
 	if winter and not self.WinterFader.Root.Visible then
 		self.WinterFader:Show(nil, "Soft")
 	elseif not winter and self.WinterFader.Root.Visible then
@@ -6018,30 +5892,18 @@ function Window:_updateThemeNetwork(dt)
 	if not network or not network.Visible then
 		return
 	end
-	-- cached size: reading AbsoluteSize every tick forces a layout recompute
-	local now = os.clock()
-	local cache = self.NetCache
-	if not cache then
-		cache = { Pos = {}, Line = {}, At = -1, W = 1, H = 1 }
-		self.NetCache = cache
+	local scale = self.Scale and self.Scale.Scale or 1
+	if scale <= 0 then
+		scale = 1
 	end
-	if now - cache.At > 0.5 then
-		cache.At = now
-		local scale = self.Scale and self.Scale.Scale or 1
-		if scale <= 0 then
-			scale = 1
-		end
-		local size = network.AbsoluteSize / scale
-		cache.W, cache.H = math.max(size.X, 1), math.max(size.Y, 1)
-	end
-	local width, height = cache.W, cache.H
+	local size = network.AbsoluteSize / scale
+	local width, height = math.max(size.X, 1), math.max(size.Y, 1)
 	local nodes, pool = self.ThemeNodes, self.ThemeLines
 	local touchDevice = UserInputService.TouchEnabled
-	local density = touchDevice and 13000 or 9500
-	local maxNodes = math.min(touchDevice and 22 or 30, #nodes)
-	local active = math.clamp(math.floor(width * height / density), 14, maxNodes)
+	local density = touchDevice and 13000 or 8500
+	local maxNodes = math.min(touchDevice and 28 or 42, #nodes)
+	local active = math.clamp(math.floor(width * height / density), 18, maxNodes)
 	local maxDist = math.clamp(math.sqrt(width * height / active) * 1.45, 90, 190)
-	local posCache = cache.Pos
 	for index, node in nodes do
 		local on = index <= active
 		if node.Frame.Visible ~= on then
@@ -6058,292 +5920,102 @@ function Window:_updateThemeNetwork(dt)
 				node.VY = -node.VY
 				node.Y = math.clamp(node.Y, 0.03, 0.97)
 			end
-			-- write only when the dot moved at least ~1px
-			local px, py = floor(node.X * width), floor(node.Y * height)
-			local last = posCache[node]
-			if not last or last[1] ~= px or last[2] ~= py then
-				posCache[node] = { px, py }
-				node.Frame.Position = UDim2.fromScale(node.X, node.Y)
-			end
+			node.Frame.Position = UDim2.fromScale(node.X, node.Y)
 		end
 	end
-	local lineCache = cache.Line
 	local used, total, limit = 0, #pool, maxDist * maxDist
-	local lineCap = math.min(total, touchDevice and 60 or 90)
 	for i = 1, active - 1 do
-		if used >= lineCap then
+		if used >= total then
 			break
 		end
 		local a = nodes[i]
 		for j = i + 1, active do
-			if used >= lineCap then
+			if used >= total then
 				break
 			end
 			local b = nodes[j]
 			local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
 			local squared = dx * dx + dy * dy
-			if squared < limit then
+			if squared < limit and used < total then
 				local distance = math.sqrt(squared)
 				used += 1
 				local frame = pool[used]
-				local lc = lineCache[used]
-				if not lc then
-					lc = { 0, 0, 0, 0, 0, 0 }
-					lineCache[used] = lc
-				end
-				if not frame.Visible then
-					frame.Visible = true
-				end
-				local mx, my = floor((a.X + b.X) * 0.5 * width), floor((a.Y + b.Y) * 0.5 * height)
-				if mx ~= lc[1] or my ~= lc[2] then
-					lc[1], lc[2] = mx, my
-					frame.Position = UDim2.fromScale((a.X + b.X) / 2, (a.Y + b.Y) / 2)
-				end
-				local len = floor(distance)
-				if len ~= lc[3] then
-					lc[3] = len
-					frame.Size = UDim2.fromOffset(len, 1)
-				end
-				local rot = floor(math.deg(math.atan2(dy, dx)) * 2) / 2
-				if rot ~= lc[4] then
-					lc[4] = rot
-					frame.Rotation = rot
-				end
-				-- transparency quantized to 0.05 steps
-				local tr = floor((0.4 + 0.45 * (distance / maxDist)) * 20) / 20
-				if tr ~= lc[5] then
-					lc[5] = tr
-					frame.BackgroundTransparency = tr
-				end
+				frame.Visible = true
+				frame.Position = UDim2.fromScale((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+				frame.Size = UDim2.fromOffset(distance, 1)
+				frame.Rotation = math.deg(math.atan2(dy, dx))
+				frame.BackgroundTransparency = 0.4 + 0.45 * (distance / maxDist)
 			end
 		end
 	end
-	local prevUsed = cache.Used or total
-	for i = used + 1, math.min(prevUsed, total) do
+	for i = used + 1, total do
 		if pool[i].Visible then
 			pool[i].Visible = false
+		else
+			break
 		end
 	end
-	cache.Used = used
 end
 
 function Window:_stepSeasonalDecorations(dt)
-	if not self.Visible or not self.Holder.Visible or not self.SeasonFX or not self.SeasonFX.Visible then
+	if not self.Visible or not self.SeasonFX or not self.SeasonFX.Visible then
 		return
 	end
 	self.SeasonClock += dt
 	local clock = self.SeasonClock
 	self.ThemeNetworkClock = (self.ThemeNetworkClock or 0) + dt
-	local networkInterval = UserInputService.TouchEnabled and (1 / 10) or (1 / 15)
-	if self.VisibilityTransition then
-		networkInterval *= 2
-	end
+	local networkInterval = UserInputService.TouchEnabled and (1 / 12) or (1 / 20)
 	if self.ThemeNetworkClock >= networkInterval then
 		self:_updateThemeNetwork(self.ThemeNetworkClock)
 		self.ThemeNetworkClock %= networkInterval
 	end
-end
-
-function Window:_tintNetwork()
-	local color = Current.Network or Current.Gradient
-	if self.NetTint == color then
-		return
-	end
-	self.NetTint = color
-	for _, node in self.ThemeNodes or {} do
-		node.Frame.BackgroundColor3 = color
-	end
-	for _, line in self.ThemeLines or {} do
-		line.BackgroundColor3 = color
-	end
-end
-
-local ThemeKeys = {
-	{ "Background", "Background" },
-	{ "Accent", "Accent" },
-	{ "Gradient", "Gradient" },
-	{ "Text", "Text" },
-	{ "Tab", "Tab" },
-	{ "Inline", "Inline" },
-	{ "Element", "Element" },
-	{ "Outline", "Outline" },
-	{ "HoveredElement", "Hovered Element" },
-	{ "InactiveText", "Inactive Text" },
-	{ "Network", "Background Lines" },
-}
-
-function Window:_applyColors(theme)
-	for key, value in theme do
-		if typeof(value) == "Color3" then
-			Current[key] = value
+	if self.ThemeName == "Winter" then
+		for _, snow in self.SeasonSnow do
+			local index = snow:GetAttribute("SnowIndex")
+			local phase = ((index * 0.137) + clock * (0.055 + index % 4 * 0.012)) % 1
+			local x = 0.06 + ((index * 37) % 86) / 100 + math.sin(clock * 1.2 + index) * 0.012
+			snow.Position = UDim2.fromScale(x, phase)
+			snow.Rotation = math.sin(clock + index) * 18
+		end
+		local function garlandY(point)
+			return 3 + math.sin(point * math.pi) * 7 + math.sin(clock * 0.65 + point * 5) * 0.4
+		end
+		local width = math.max(self.SeasonFX.AbsoluteSize.X, 1)
+		for _, segment in self.GarlandSegments do
+			local index = segment:GetAttribute("SegmentIndex")
+			local p1, p2 = (index - 1) / 12, index / 12
+			local x1, x2 = 0.045 + p1 * 0.912, 0.045 + p2 * 0.912
+			local y1, y2 = garlandY(p1), garlandY(p2)
+			local dx, dy = (x2 - x1) * width, y2 - y1
+			segment.Position = UDim2.new((x1 + x2) / 2, 0, 0, (y1 + y2) / 2)
+			segment.Size = UDim2.new(x2 - x1, 0, 0, 1.25)
+			segment.Rotation = math.deg(math.atan2(dy, dx))
+		end
+		for _, light in self.SeasonLights do
+			local index = light.Bulb:GetAttribute("LightIndex")
+			local pulse = 0.52 + 0.48 * (0.5 + 0.5 * math.sin(clock * 2.8 + index * 0.91))
+			local sway = math.sin(clock * 1.35 + index * 0.7) * 1.0
+			local y = garlandY((index - 1) / 12)
+			light.Socket.Position = UDim2.new(light.X, sway, 0, y + 1)
+			light.Bulb.Position = UDim2.new(light.X, sway, 0, y + 4)
+			light.Glow.Position = UDim2.new(light.X, sway, 0, y + 4)
+			light.OuterGlow.Position = UDim2.new(light.X, sway, 0, y + 3)
+			light.Bulb.BackgroundColor3 = light.Color:Lerp(Color3.new(1, 1, 1), 0.22 + pulse * 0.22)
+			light.Bulb.BackgroundTransparency = 0.1 + (1 - pulse) * 0.15
+			light.Glow.BackgroundTransparency = 0.86 - pulse * 0.3
+			light.OuterGlow.BackgroundTransparency = 0.97 - pulse * 0.06
+			light.Bulb.Size = Offset(3, 4)
+			light.Bulb.Rotation = math.sin(clock * 1.35 + index * 0.7) * 3
+		end
+	elseif self.ThemeName == "Halloween" then
+		for _, accent in self.SeasonGhosts do
+			local index = accent:GetAttribute("FloatIndex")
+			local x, y = accent:GetAttribute("BaseX"), accent:GetAttribute("BaseY")
+			accent.Position =
+				UDim2.fromScale(x + math.sin(clock * 0.9 + index) * 0.004, y + math.sin(clock * 1.1 + index) * 0.009)
+			accent.Rotation = math.sin(clock * 0.8 + index) * 2
 		end
 	end
-	local seen = {}
-	for _, set in ByKey do
-		for inst in set do
-			if not seen[inst] then
-				seen[inst] = true
-				refresh(inst, "Fast")
-			end
-		end
-	end
-	for inst in Dynamic do
-		if not seen[inst] then
-			seen[inst] = true
-			refresh(inst, "Fast")
-		end
-	end
-	self:_tintNetwork()
-end
-
-function Window:SetTheme(name, silent)
-	local theme = Themes[name]
-	if not theme then
-		return false
-	end
-	self.ThemeName = name
-	self:_applyColors(theme)
-	self:_updateSeasonalDecorations(name)
-	if not silent then
-		self:Notify({ Text = ('Theme set to "%s".'):format(name), Type = "success" })
-	end
-	return true
-end
-
-function Window:ThemeList()
-	local list = table.clone(ThemeOrder)
-	local custom = {}
-	for name in self.CustomThemes or {} do
-		table.insert(custom, name)
-	end
-	table.sort(custom)
-	for _, name in custom do
-		table.insert(list, name)
-	end
-	return list
-end
-
-function Window:GetThemes()
-	return self:ThemeList()
-end
-
-function Window:IsBuiltinTheme(name)
-	for _, builtin in ThemeOrder do
-		if builtin == name then
-			return true
-		end
-	end
-	return name == "Obsidian"
-end
-
--- colors: { Background = Color3, Accent = Color3, ... }; missing keys fall back to Default
-function Window:AddCustomTheme(name, colors)
-	if type(name) ~= "string" or name == "" or self:IsBuiltinTheme(name) then
-		return false
-	end
-	local theme = {}
-	for _, entry in ThemeKeys do
-		local value = colors[entry[1]]
-		theme[entry[1]] = typeof(value) == "Color3" and value or Themes.Default[entry[1]]
-	end
-	theme.Shadow = BLACK
-	self.CustomThemes = self.CustomThemes or {}
-	self.CustomThemes[name] = theme
-	Themes[name] = theme
-	return true
-end
-
-function Window:RemoveCustomTheme(name)
-	if not (self.CustomThemes and self.CustomThemes[name]) then
-		return false
-	end
-	self.CustomThemes[name] = nil
-	Themes[name] = nil
-	if self.ThemeName == name then
-		self:SetTheme("Default", true)
-	end
-	return true
-end
-
--- stores custom themes inside configs (hidden flag, no control needed)
-function Window:_registerCustomThemeFlag(onChanged)
-	self.Flags["Menu/CustomThemes"] = {
-		Proxy = {
-			Get = function()
-				local out = {}
-				for name, theme in self.CustomThemes or {} do
-					local data = {}
-					for _, entry in ThemeKeys do
-						local color = theme[entry[1]]
-						if typeof(color) == "Color3" then
-							data[entry[1]] = color:ToHex()
-						end
-					end
-					out[name] = data
-				end
-				return out
-			end,
-			Set = function(value)
-				assert(type(value) == "table", "bad custom themes")
-				for old in table.clone(self.CustomThemes or {}) do
-					Themes[old] = nil
-				end
-				self.CustomThemes = {}
-				for name, data in value do
-					if type(name) == "string" and type(data) == "table" then
-						local colors = {}
-						for _, entry in ThemeKeys do
-							local hex = data[entry[1]]
-							if type(hex) == "string" then
-								local ok, color = pcall(Color3.fromHex, hex)
-								if ok then
-									colors[entry[1]] = color
-								end
-							end
-						end
-						self:AddCustomTheme(name, colors)
-					end
-				end
-				if not Themes[self.ThemeName] then
-					self:SetTheme("Default", true)
-				end
-				if onChanged then
-					onChanged()
-				end
-			end,
-		},
-	}
-end
-
-function Window:SetWatermarkItem(key, value)
-	local state = self.WatermarkState
-	if not state or state[key] == nil then
-		return false
-	end
-	state[key] = value and true or false
-	if self.WatermarkApply then
-		self.WatermarkApply()
-	end
-	return true
-end
-
--- { key, label, default } in the order they appear in Settings
-function Window:GetWatermarkOptions()
-	return {
-		{ "Brand", "Logo & Title", true },
-		{ "User", "Username", true },
-		{ "Fps", "FPS", true },
-		{ "Ping", "Ping", true },
-		{ "Time", "Time", true },
-		{ "Seconds", "Show Seconds", false },
-		{ "Date", "Date", false },
-		{ "Players", "Players", false },
-		{ "Memory", "Memory", false },
-		{ "Session", "Session Time", false },
-		{ "Place", "Game Name", false },
-		{ "Executor", "Executor", false },
-		{ "Position", "Position", false },
-	}
 end
 
 function Window:SetCasing(name, silent)
@@ -7286,15 +6958,6 @@ function Window:Toggle()
 	self:SetVisible(not self.Visible)
 end
 
--- ============================================================================
--- Config system (self-contained)
---  * file functions are captured once at load, so later changes to the globals don't affect it
---  * the settings tab and autoload talk to ConfigCore directly, not to overridable Window methods
---  * every setting is applied in its own pcall, in creation order; one bad value never aborts a load
---  * settings whose control doesn't exist yet are kept pending and applied the moment it is created
---  * saves are verified by reading the file back, the previous version is kept as .bak
---  * old flat configs (ixa/<name>.json) still load
--- ============================================================================
 local ConfigCore = {}
 do
 	local clone = type(clonefunction) == "function" and clonefunction or function(f)
@@ -7371,7 +7034,6 @@ do
 		return name
 	end
 
-	-- keeps creation order of every flag so configs are applied in a stable order
 	function ConfigCore.attach(win)
 		local order, seq = {}, 0
 		win.FlagOrder = order
@@ -7411,7 +7073,6 @@ do
 		return list
 	end
 
-	---------------------------------------------------------------- encoding
 	local function encode(object)
 		if type(object) ~= "table" then
 			return nil
@@ -7511,10 +7172,9 @@ do
 		if type(data.version) == "number" and type(data.flags) == "table" then
 			return data.flags
 		end
-		return data -- legacy flat { flag = value }
+		return data
 	end
 
-	---------------------------------------------------------------- applying
 	local function optionExists(object, value)
 		local options = object.Options
 		if type(options) ~= "table" or #options == 0 then
@@ -7625,7 +7285,6 @@ do
 		return applied, failed, missing
 	end
 
-	---------------------------------------------------------------- storage
 	local function configExists(name)
 		return exists(pathOf(name)) or Memory[name] ~= nil
 	end
@@ -8041,34 +7700,12 @@ function Window:BuildSettings(tab)
 		warm = 1.1,
 	})
 
-	local themeDropdown, syncEditor
-	self:_registerCustomThemeFlag(function()
-		if themeDropdown then
-			themeDropdown:SetOptions(self:ThemeList())
-			themeDropdown:Set(self.ThemeName, true)
-		end
-		if syncEditor then
-			syncEditor()
-		end
-	end)
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
-	themeDropdown = menu:Dropdown({
-		Name = "Theme",
-		Options = self:ThemeList(),
-		Default = self.ThemeName or "Default",
-		Callback = function(value)
-			if value and value ~= self.ThemeName then
-				self:SetTheme(value, true)
-			end
-			if syncEditor then
-				syncEditor()
-			end
-		end,
-	})
 	menu:Dropdown({
 		Name = "Casing",
 		Options = Casings,
 		Default = "Normal",
+		NoSave = true,
 		Callback = function(value)
 			self:SetCasing(value)
 		end,
@@ -8099,6 +7736,7 @@ function Window:BuildSettings(tab)
 		Name = "Font",
 		Options = FontOrder,
 		Default = "Inter",
+		NoSave = true,
 		Callback = function(value)
 			self:SetFont(value)
 		end,
@@ -8107,124 +7745,9 @@ function Window:BuildSettings(tab)
 		Name = "Text Weight",
 		Options = WeightOrder,
 		Default = BodyWeight.Name,
+		NoSave = true,
 		Callback = function(value)
 			self:SetTextWeight(value)
-		end,
-	})
-
-	-- ===== custom theme editor =====
-	local editor = tab:Section({ Name = "Theme Editor", Icon = "cube", Side = 2 })
-	local editorColors, pickers, previewGen = {}, {}, 0
-	for _, entry in ThemeKeys do
-		editorColors[entry[1]] = Current[entry[1]]
-	end
-	local function previewEditor()
-		previewGen += 1
-		local gen = previewGen
-		task.delay(0.1, function()
-			if gen == previewGen then
-				self:_applyColors(editorColors)
-			end
-		end)
-	end
-	local function setEditorColor(key, color)
-		editorColors[key] = color
-		if pickers[key] then
-			pickers[key]:Set(color, nil, true)
-		end
-	end
-	syncEditor = function()
-		for _, entry in ThemeKeys do
-			setEditorColor(entry[1], Current[entry[1]])
-		end
-	end
-	local nameBox = editor:Textbox({ Placeholder = "Theme name", NoSave = true })
-	for _, entry in ThemeKeys do
-		local key = entry[1]
-		pickers[key] = editor:Colorpicker({
-			Name = entry[2],
-			Default = Current[key],
-			NoSave = true,
-			Callback = function(color)
-				if editorColors[key] ~= color then
-					editorColors[key] = color
-					previewEditor()
-				end
-			end,
-		})
-	end
-	editor:Button({
-		Name = "Generate From Main Colors",
-		Callback = function()
-			local bg, accent, gradient, text =
-				editorColors.Background, editorColors.Accent, editorColors.Gradient, editorColors.Text
-			local brightness = bg.R * 0.299 + bg.G * 0.587 + bg.B * 0.114
-			local theme = brightness > 0.5 and lightTheme(bg, accent, gradient, text)
-				or darkTheme(bg, accent, gradient, text)
-			for _, entry in ThemeKeys do
-				setEditorColor(entry[1], theme[entry[1]])
-			end
-			previewEditor()
-		end,
-	})
-	editor:Button({
-		Name = "Load Current Theme",
-		Callback = function()
-			syncEditor()
-			self:Notify({ Text = "Loaded the colors of the current theme.", Type = "info" })
-		end,
-	})
-	editor:Button({
-		Name = "Save Theme",
-		Callback = function()
-			local name = string.sub(string.gsub(nameBox.Instance.Text, "^%s*(.-)%s*$", "%1"), 1, 24)
-			if name == "" then
-				self:Notify({ Text = "Enter a theme name first.", Type = "warning" })
-				return
-			end
-			if self:IsBuiltinTheme(name) then
-				self:Notify({ Text = "That name belongs to a built-in theme.", Type = "warning" })
-				return
-			end
-			self:AddCustomTheme(name, editorColors)
-			self:SetTheme(name, true)
-			themeDropdown:SetOptions(self:ThemeList())
-			themeDropdown:Set(name, true)
-			self:Notify({ Text = ('Saved theme "%s". It is stored in your config.'):format(name), Type = "success" })
-		end,
-	})
-	editor:Button({
-		Name = "Delete Current Theme",
-		Callback = function()
-			local name = self.ThemeName
-			if not self:RemoveCustomTheme(name) then
-				self:Notify({ Text = "Select one of your custom themes first.", Type = "warning" })
-				return
-			end
-			themeDropdown:SetOptions(self:ThemeList())
-			themeDropdown:Set(self.ThemeName, true)
-			syncEditor()
-			self:Notify({ Text = ('Deleted theme "%s".'):format(name), Type = "info" })
-		end,
-	})
-
-	local watermarkSection = tab:Section({ Name = "Watermark", Icon = "cube", Side = 2 })
-	for _, entry in self:GetWatermarkOptions() do
-		local key = entry[1]
-		watermarkSection:Toggle({
-			Name = entry[2],
-			Default = entry[3],
-			Callback = function(value)
-				self:SetWatermarkItem(key, value)
-			end,
-		})
-	end
-	watermarkSection:Dropdown({
-		Name = "Time Format",
-		Options = { "24-hour", "12-hour" },
-		Default = "24-hour",
-		Callback = function(value)
-			self:SetWatermarkItem("Format24", value ~= "12-hour")
 		end,
 	})
 
@@ -8238,8 +7761,6 @@ function Window:BuildSettings(tab)
 	end
 end
 
--- The Settings tab is created automatically and always stays the last tab in the sidebar,
--- even if the script adds more tabs/categories after it.
 function Window:_detachSettings()
 	local tab, snap = self.SettingsTab, self.SettingsSnapshot
 	if not tab or not snap then
@@ -8282,7 +7803,6 @@ function Window:_ensureSettings()
 	if self.SettingsBuilt or not self.Screen or not self.Screen.Parent then
 		return
 	end
-	-- the script made its own empty "Settings" tab: fill it instead of creating a duplicate
 	local taken = false
 	for _, existing in self.Tabs do
 		if tostring(existing.Name):lower() == "settings" then
@@ -8424,179 +7944,39 @@ function Window:_buildWatermark(options)
 	title.LayoutOrder = 2
 
 	local infoCard, infoBody = makeCard("PlayerCard", 2, 13, 8)
-	local Stats = game:GetService("Stats")
-	local state = {
-		Brand = true,
-		User = true,
-		Fps = true,
-		Ping = true,
-		Time = true,
-		Date = false,
-		Players = false,
-		Memory = false,
-		Session = false,
-		Place = false,
-		Executor = false,
-		Position = false,
-		Seconds = false,
-		Format24 = true,
-	}
-	self.WatermarkState = state
-	local startTime = os.time()
-	local placeName = game.Name
-	task.spawn(function()
-		local ok, info = pcall(function()
-			return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
-		end)
-		if ok and info and info.Name then
-			placeName = info.Name
-		end
-	end)
-	local executorName = "Unknown"
-	if typeof(identifyexecutor) == "function" then
-		local ok, name = pcall(identifyexecutor)
-		if ok and name then
-			executorName = tostring(name)
-		end
-	end
-	local function clip(text, limit)
-		if #text > limit then
-			return string.sub(text, 1, limit - 1) .. "…"
-		end
-		return text
-	end
-	-- Key, icon ("avatar" / "clock" / icon name), value getter. Only enabled items are evaluated.
-	local specs = {
-		{
-			"User",
-			"avatar",
-			function()
-				return player and player.DisplayName or "Player"
-			end,
-		},
-		{
-			"Fps",
-			"layout",
-			function()
-				local now, frames = os.clock(), self.WatermarkFrames or 0
-				local lastAt, lastFrames = self.WatermarkFpsAt, self.WatermarkFpsFrames
-				self.WatermarkFpsAt, self.WatermarkFpsFrames = now, frames
-				if lastAt and now > lastAt and frames > (lastFrames or 0) then
-					return tostring(math.floor((frames - lastFrames) / (now - lastAt) + 0.5)) .. " fps"
-				end
-				local ok, fps = pcall(function()
-					return workspace:GetRealPhysicsFPS()
-				end)
-				return ok and type(fps) == "number" and (tostring(math.floor(fps + 0.5)) .. " fps") or nil
-			end,
-		},
-		{
-			"Ping",
-			"globe",
-			function()
-				local ok, ping = pcall(function()
-					return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-				end)
-				return ok and type(ping) == "number" and (tostring(math.floor(ping + 0.5)) .. "ms") or nil
-			end,
-		},
-		{
-			"Time",
-			"clock",
-			function()
-				local fmt
-				if state.Format24 then
-					fmt = state.Seconds and "%H:%M:%S" or "%H:%M"
-				else
-					fmt = state.Seconds and "%I:%M:%S %p" or "%I:%M %p"
-				end
-				return os.date(fmt)
-			end,
-		},
-		{
-			"Date",
-			"file",
-			function()
-				return os.date("%d.%m.%Y")
-			end,
-		},
-		{
-			"Players",
-			"user",
-			function()
-				return ("%d/%d"):format(#Players:GetPlayers(), Players.MaxPlayers)
-			end,
-		},
-		{
-			"Memory",
-			"cube",
-			function()
-				local ok, mb = pcall(function()
-					return Stats:GetTotalMemoryUsageMb()
-				end)
-				return ok and type(mb) == "number" and (tostring(math.floor(mb + 0.5)) .. " MB") or nil
-			end,
-		},
-		{
-			"Session",
-			"clock",
-			function()
-				local t = math.max(os.time() - startTime, 0)
-				return ("%02d:%02d:%02d"):format(t // 3600, t // 60 % 60, t % 60)
-			end,
-		},
-		{
-			"Place",
-			"bullet",
-			function()
-				return clip(placeName, 26)
-			end,
-		},
-		{
-			"Executor",
-			"gear",
-			function()
-				return clip(executorName, 20)
-			end,
-		},
-		{
-			"Position",
-			"target",
-			function()
-				local character = player and player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
-				if not root then
-					return "—"
-				end
-				local p = root.Position
-				return ("%d, %d, %d"):format(math.floor(p.X + 0.5), math.floor(p.Y + 0.5), math.floor(p.Z + 0.5))
-			end,
-		},
-	}
-	local items, labels = {}, {}
-	for index, spec in specs do
-		local key, iconName, getter = spec[1], spec[2], spec[3]
-		local group = new("Frame", {
-			Name = "Item" .. key,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = Offset(0, 30),
-			BackgroundTransparency = 1,
-			LayoutOrder = index,
-			ZIndex = 906,
-		}, infoBody)
-		local groupLayout = Instance.new("UIListLayout")
-		groupLayout.FillDirection = Enum.FillDirection.Horizontal
-		groupLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-		groupLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		groupLayout.Padding = UDim.new(0, 8)
-		groupLayout.Parent = group
-		local divider = new("Frame", {
-			Name = "Divider",
-			Size = Offset(14, 16),
-			BackgroundTransparency = 1,
-			LayoutOrder = 0,
-			ZIndex = 906,
-		}, group)
+	local avatar = new("ImageLabel", {
+		Name = "Avatar",
+		Size = Offset(22, 22),
+		BackgroundTransparency = 0.3,
+		Bg = "Background",
+		Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
+		ScaleType = Enum.ScaleType.Crop,
+		Radius = 99,
+		LayoutOrder = 1,
+		ZIndex = 906,
+	}, infoBody)
+	local avatarStroke = Instance.new("UIStroke")
+	avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
+	bind(avatarStroke, "Color", "Outline")
+	avatarStroke.Parent = avatar
+	local userText = new("TextLabel", {
+		Name = "PlayerName",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		Text = player and player.DisplayName or "Player",
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Text",
+		ZIndex = 906,
+	}, infoBody)
+	userText.LayoutOrder = 2
+	local function divider(order)
+		local holder = new(
+			"Frame",
+			{ Name = "Divider", Size = Offset(14, 16), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 906 },
+			infoBody
+		)
 		local line = new("Frame", {
 			AnchorPoint = Vec2(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -8604,7 +7984,7 @@ function Window:_buildWatermark(options)
 			Bg = "Gradient",
 			BackgroundTransparency = 0.62,
 			ZIndex = 906,
-		}, divider)
+		}, holder)
 		local fade = Instance.new("UIGradient")
 		fade.Rotation = 90
 		fade.Transparency = NumberSequence.new({
@@ -8613,73 +7993,71 @@ function Window:_buildWatermark(options)
 			NumberSequenceKeypoint.new(1, 0.85),
 		})
 		fade.Parent = line
-		if iconName == "avatar" then
-			local avatar = new("ImageLabel", {
-				Name = "Avatar",
-				Size = Offset(22, 22),
-				BackgroundTransparency = 0.3,
-				Bg = "Background",
-				Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
-				ScaleType = Enum.ScaleType.Crop,
-				Radius = 99,
-				LayoutOrder = 1,
-				ZIndex = 906,
-			}, group)
-			local avatarStroke = Instance.new("UIStroke")
-			avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
-			bind(avatarStroke, "Color", "Outline")
-			avatarStroke.Parent = avatar
-		elseif iconName == "clock" then
-			makeIxaClock(group, 15, 1)
-		else
-			makeIcon(group, iconName, 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 1
-		end
-		local text = new("TextLabel", {
-			Name = key,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = Offset(0, 20),
-			BackgroundTransparency = 1,
-			Text = "",
-			TextSize = 14,
-			Weight = Enum.FontWeight.Medium,
-			Fg = "Text",
-			ZIndex = 906,
-		}, group)
-		text.LayoutOrder = 2
-		table.insert(items, { Key = key, Group = group, Divider = divider, Label = text, Get = getter })
-		labels[key] = text
 	end
+	divider(3)
+	makeIcon(infoBody, "layout", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 4
+	local fpsText = new("TextLabel", {
+		Name = "Fps",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		Text = "0",
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Text",
+		ZIndex = 906,
+	}, infoBody)
+	fpsText.LayoutOrder = 5
+	divider(6)
+	makeIcon(infoBody, "globe", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 7
+	local pingText = new("TextLabel", {
+		Name = "Ping",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		Text = "0ms",
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Text",
+		ZIndex = 906,
+	}, infoBody)
+	pingText.LayoutOrder = 8
+	divider(9)
+	makeIxaClock(infoBody, 15, 10)
+	local timeText = new("TextLabel", {
+		Name = "Time",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = Offset(0, 20),
+		BackgroundTransparency = 1,
+		Text = os.date("%H:%M"),
+		TextSize = 14,
+		Weight = Enum.FontWeight.Medium,
+		Fg = "Text",
+		ZIndex = 906,
+	}, infoBody)
+	timeText.LayoutOrder = 11
 
-	local function updateTexts()
-		for _, item in items do
-			if state[item.Key] then
-				local ok, value = pcall(item.Get)
-				if ok and value and item.Label.Text ~= value then
-					setText(item.Label, value)
-				end
-			end
+	self.WatermarkClockUpdate = function()
+		if player then
+			userText.Text = player.DisplayName
 		end
-	end
-	local function applyVisibility()
-		local first = true
-		for _, item in items do
-			local on = state[item.Key] == true
-			item.Group.Visible = on
-			if on then
-				item.Divider.Visible = not first
-				first = false
-			end
+		local okFps, fps = pcall(function()
+			return workspace:GetRealPhysicsFPS()
+		end)
+		if okFps and type(fps) == "number" then
+			fpsText.Text = tostring(math.floor(fps + 0.5))
 		end
-		infoCard.Visible = not first
-		brandCard.Visible = state.Brand == true
-		updateTexts()
+		local okPing, ping = pcall(function()
+			return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+		end)
+		if okPing and type(ping) == "number" then
+			pingText.Text = tostring(math.floor(ping + 0.5)) .. "ms"
+		end
+		timeText.Text = os.date("%H:%M")
 	end
-	self.WatermarkClockUpdate = updateTexts
-	self.WatermarkApply = applyVisibility
-	applyVisibility()
 	self.Watermark = frame
 	self.WatermarkFader = newFader(frame)
-	self.WatermarkParts = { User = labels.User }
+	self.WatermarkParts = { User = userText }
 	self.WatermarkLayout = function()
 		self:_placeOverlays()
 	end
@@ -8881,7 +8259,7 @@ function ixa.new(options)
 	if previous then
 		pcall(previous.Destroy, previous)
 	end
-	for key, value in Themes.Default do
+	for key, value in Themes.Obsidian do
 		Current[key] = value
 	end
 	if options.Font then
@@ -8924,7 +8302,7 @@ function ixa.new(options)
 		OverlayAnimating = {},
 		OverlayEnabled = {},
 		Visible = true,
-		ThemeName = "Default",
+		ThemeName = "Obsidian",
 		MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0,
 		DropdownClosedAt = 0,
@@ -9056,7 +8434,6 @@ function ixa.new(options)
 	}, content)
 	win.Veil = new("Frame", { Bg = "Tab", BackgroundTransparency = 1, Size = Dim2(1, 0, 1, 0), ZIndex = 5 }, win.Pages)
 
-	-- beta notice at the very bottom of the menu
 	do
 		local footer = new("Frame", {
 			Name = "BetaNotice",
@@ -9261,26 +8638,9 @@ function ixa.new(options)
 		clock += dt
 		colorClock += dt
 		watermarkClock += dt
-		win.WatermarkFrames = (win.WatermarkFrames or 0) + 1
 		if win.WatermarkClockUpdate and watermarkClock >= 1 then
 			watermarkClock %= 1
 			win.WatermarkClockUpdate()
-		end
-		if not win.Visible and not win.VisibilityTransition then
-			-- menu closed: only keep the cheap watermark/colour clocks running
-			if colorClock >= 1 / 30 then
-				colorClock = 0
-				for _, color in win.Colors do
-					if color.Animation == "Rainbow" then
-						local _, s, v = color.Value:ToHSV()
-						color:Set(Color3.fromHSV((clock * 0.25) % 1, math.max(s, 0.5), math.max(v, 0.6)))
-					elseif color.Animation == "Pulse" then
-						local h, s = color.Value:ToHSV()
-						color:Set(Color3.fromHSV(h, s, 0.65 + math.sin(clock * 4) * 0.35))
-					end
-				end
-			end
-			return
 		end
 		win:_stepSeasonalDecorations(dt)
 		if win.SidebarFade then
@@ -9338,7 +8698,6 @@ function ixa.new(options)
 	return win
 end
 
--- Legacy menu compatibility used by the script being ported.
 local function legacyPick(options, lower, upper, fallback)
 	local value = options[lower]
 	if value == nil then
@@ -9488,8 +8847,8 @@ ixa.window = function(options)
 					dots.TextSize = 20
 					dots.FontFace = Font.new(INTER, Enum.FontWeight.Bold)
 					dots.TextStrokeTransparency = 0.2
-					dots.TextStrokeColor3 = Current.InactiveText
-					dots.TextColor3 = Current.InactiveText
+					dots.TextStrokeColor3 = Color3.fromRGB(163, 149, 186)
+					dots.TextColor3 = Color3.fromRGB(163, 149, 186)
 					dots.AutoButtonColor = false
 					dots.ZIndex = control.Item.Frame.ZIndex + 2
 					dots.Parent = control.Item.Frame
@@ -9507,7 +8866,7 @@ ixa.window = function(options)
 								win.ActiveLegacyOptionSection = nil
 							end
 							if sectionToClose.__optionDots and sectionToClose.__optionDots.Parent then
-								sectionToClose.__optionDots.TextColor3 = Current.InactiveText
+								sectionToClose.__optionDots.TextColor3 = Color3.fromRGB(163, 149, 186)
 							end
 							local targetPosition = sectionToClose.__optionTargetPosition or sectionToClose.Root.Position
 							if sectionToClose.__optionScale then
@@ -9544,7 +8903,7 @@ ixa.window = function(options)
 						end
 						sectionToClose.__optionZIndexes = nil
 						if sectionToClose.__optionDots and sectionToClose.__optionDots.Parent then
-							sectionToClose.__optionDots.TextColor3 = Current.InactiveText
+							sectionToClose.__optionDots.TextColor3 = Color3.fromRGB(163, 149, 186)
 						end
 					end
 					function optionSection:Close()
@@ -9588,8 +8947,8 @@ ixa.window = function(options)
 							win.ActiveLegacyOptionSection = optionSection
 						end
 						dots.TextColor3 = (win.ActiveLegacyOptionSection == optionSection)
-							and Current.Gradient
-							or Current.InactiveText
+							and Color3.fromRGB(203, 179, 255)
+							or Color3.fromRGB(163, 149, 186)
 					end)
 					control.options = optionSection
 				end
@@ -9816,9 +9175,6 @@ ixa.window = function(options)
 	function win:toggle()
 		return self:Toggle()
 	end
-	function win:settheme(name)
-		return self:SetTheme(name, true)
-	end
 	function win:setbind(key)
 		self.MenuKey = key
 	end
@@ -9835,3 +9191,5 @@ ixa.window = function(options)
 end
 
 return ixa
+
+
