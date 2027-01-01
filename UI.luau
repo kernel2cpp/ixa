@@ -1,3 +1,4 @@
+-- test 1
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -28,30 +29,342 @@ local Metrics = {
 }
 
 local Themes = {
-	Obsidian = {
+	default = {
 		Background = RGB(20, 16, 28), Tab = RGB(27, 21, 38), Outline = RGB(62, 48, 82), Inline = RGB(31, 24, 45),
 		Text = RGB(247, 241, 255), InactiveText = RGB(163, 149, 186), Accent = RGB(184, 139, 255), Element = RGB(34, 26, 49),
 		Gradient = RGB(203, 179, 255), Shadow = RGB(0, 0, 0), HoveredElement = RGB(65, 48, 88),
 	},
+	dark = {
+		Background = RGB(0, 0, 0), Tab = RGB(8, 8, 8), Outline = RGB(42, 42, 42), Inline = RGB(14, 14, 14),
+		Text = RGB(245, 245, 245), InactiveText = RGB(145, 145, 145), Accent = RGB(205, 205, 205), Element = RGB(20, 20, 20),
+		Gradient = RGB(190, 190, 190), Shadow = RGB(0, 0, 0), HoveredElement = RGB(56, 56, 56),
+	},
+	light = {
+		Background = RGB(238, 240, 246), Tab = RGB(250, 250, 253), Outline = RGB(196, 201, 214), Inline = RGB(225, 228, 238),
+		Text = RGB(28, 30, 40), InactiveText = RGB(104, 110, 128), Accent = RGB(98, 78, 222), Element = RGB(238, 241, 248),
+		Gradient = RGB(226, 224, 246), Shadow = RGB(35, 40, 60), HoveredElement = RGB(216, 220, 236),
+	},
+	amoled = {
+		Background = RGB(0, 0, 0), Tab = RGB(8, 8, 10), Outline = RGB(42, 42, 48), Inline = RGB(14, 14, 17),
+		Text = RGB(245, 245, 248), InactiveText = RGB(140, 140, 150), Accent = RGB(0, 162, 240), Element = RGB(12, 12, 15),
+		Gradient = RGB(150, 205, 240), Shadow = RGB(0, 0, 0), HoveredElement = RGB(28, 28, 34),
+	},
+	winter = {
+		Background = RGB(14, 26, 42), Tab = RGB(20, 36, 56), Outline = RGB(52, 92, 128), Inline = RGB(26, 46, 70),
+		Text = RGB(238, 247, 255), InactiveText = RGB(150, 180, 205), Accent = RGB(125, 205, 255), Element = RGB(26, 48, 74),
+		Gradient = RGB(180, 225, 255), Shadow = RGB(0, 0, 0), HoveredElement = RGB(46, 82, 116),
+	},
+	halloween = {
+		Background = RGB(20, 12, 18), Tab = RGB(28, 17, 24), Outline = RGB(78, 48, 52), Inline = RGB(34, 20, 26),
+		Text = RGB(255, 238, 214), InactiveText = RGB(182, 152, 158), Accent = RGB(255, 138, 42), Element = RGB(38, 23, 28),
+		Gradient = RGB(255, 190, 120), Shadow = RGB(0, 0, 0), HoveredElement = RGB(74, 42, 46),
+	},
+	ocean = {
+		Background = RGB(8, 22, 32), Tab = RGB(12, 31, 43), Outline = RGB(32, 72, 92), Inline = RGB(15, 38, 52),
+		Text = RGB(232, 247, 250), InactiveText = RGB(130, 168, 180), Accent = RGB(64, 196, 212), Element = RGB(16, 42, 57),
+		Gradient = RGB(150, 225, 235), Shadow = RGB(0, 0, 0), HoveredElement = RGB(34, 80, 100),
+	},
+	sunset = {
+		Background = RGB(26, 14, 24), Tab = RGB(35, 19, 31), Outline = RGB(88, 48, 60), Inline = RGB(42, 23, 37),
+		Text = RGB(255, 240, 232), InactiveText = RGB(190, 150, 152), Accent = RGB(255, 122, 96), Element = RGB(46, 25, 40),
+		Gradient = RGB(255, 180, 150), Shadow = RGB(0, 0, 0), HoveredElement = RGB(86, 44, 58),
+	},
+	emerald = {
+		Background = RGB(10, 22, 18), Tab = RGB(14, 30, 25), Outline = RGB(40, 74, 60), Inline = RGB(18, 38, 31),
+		Text = RGB(236, 250, 242), InactiveText = RGB(140, 172, 156), Accent = RGB(72, 208, 140), Element = RGB(20, 42, 34),
+		Gradient = RGB(150, 235, 195), Shadow = RGB(0, 0, 0), HoveredElement = RGB(38, 76, 60),
+	},
+	rose = {
+		Background = RGB(24, 12, 20), Tab = RGB(33, 17, 28), Outline = RGB(84, 44, 64), Inline = RGB(40, 21, 34),
+		Text = RGB(255, 238, 246), InactiveText = RGB(192, 148, 170), Accent = RGB(255, 111, 165), Element = RGB(44, 23, 37),
+		Gradient = RGB(255, 175, 210), Shadow = RGB(0, 0, 0), HoveredElement = RGB(82, 42, 62),
+	},
+	crimson = {
+		Background = RGB(22, 10, 12), Tab = RGB(31, 14, 17), Outline = RGB(82, 36, 40), Inline = RGB(39, 17, 20),
+		Text = RGB(255, 240, 240), InactiveText = RGB(188, 144, 146), Accent = RGB(235, 74, 84), Element = RGB(44, 21, 24),
+		Gradient = RGB(255, 170, 170), Shadow = RGB(0, 0, 0), HoveredElement = RGB(78, 34, 38),
+	},
+	forest = {
+		Background = RGB(16, 20, 12), Tab = RGB(22, 28, 17), Outline = RGB(58, 70, 42), Inline = RGB(27, 34, 21),
+		Text = RGB(240, 246, 228), InactiveText = RGB(158, 170, 134), Accent = RGB(156, 206, 88), Element = RGB(32, 40, 24),
+		Gradient = RGB(200, 225, 150), Shadow = RGB(0, 0, 0), HoveredElement = RGB(54, 66, 40),
+	},
+	nord = {
+		Background = RGB(30, 36, 48), Tab = RGB(37, 44, 58), Outline = RGB(67, 79, 101), Inline = RGB(43, 51, 66),
+		Text = RGB(236, 239, 244), InactiveText = RGB(148, 162, 184), Accent = RGB(136, 192, 208), Element = RGB(46, 54, 68),
+		Gradient = RGB(180, 210, 225), Shadow = RGB(0, 0, 0), HoveredElement = RGB(64, 76, 96),
+	},
+	dracula = {
+		Background = RGB(33, 34, 44), Tab = RGB(40, 42, 54), Outline = RGB(68, 71, 90), Inline = RGB(46, 48, 62),
+		Text = RGB(248, 248, 242), InactiveText = RGB(155, 160, 185), Accent = RGB(189, 147, 249), Element = RGB(44, 46, 60),
+		Gradient = RGB(206, 181, 255), Shadow = RGB(0, 0, 0), HoveredElement = RGB(68, 71, 90),
+	},
+	cyberpunk = {
+		Background = RGB(10, 8, 24), Tab = RGB(15, 12, 34), Outline = RGB(52, 36, 96), Inline = RGB(20, 16, 44),
+		Text = RGB(240, 246, 255), InactiveText = RGB(150, 140, 190), Accent = RGB(255, 64, 190), Element = RGB(23, 18, 50),
+		Gradient = RGB(140, 220, 255), Shadow = RGB(0, 0, 0), HoveredElement = RGB(48, 34, 90),
+	},
+	gold = {
+		Background = RGB(18, 15, 10), Tab = RGB(25, 21, 14), Outline = RGB(78, 62, 34), Inline = RGB(32, 26, 17),
+		Text = RGB(255, 247, 225), InactiveText = RGB(180, 160, 118), Accent = RGB(240, 190, 80), Element = RGB(38, 30, 19),
+		Gradient = RGB(255, 220, 140), Shadow = RGB(0, 0, 0), HoveredElement = RGB(72, 57, 30),
+	},
+	coffee = {
+		Background = RGB(24, 18, 14), Tab = RGB(33, 25, 20), Outline = RGB(84, 66, 54), Inline = RGB(40, 30, 24),
+		Text = RGB(250, 240, 228), InactiveText = RGB(180, 158, 140), Accent = RGB(212, 150, 92), Element = RGB(46, 35, 28),
+		Gradient = RGB(235, 200, 165), Shadow = RGB(0, 0, 0), HoveredElement = RGB(78, 60, 48),
+	},
+	monochrome = {
+		Background = RGB(15, 15, 15), Tab = RGB(21, 21, 21), Outline = RGB(60, 60, 60), Inline = RGB(26, 26, 26),
+		Text = RGB(245, 245, 245), InactiveText = RGB(155, 155, 155), Accent = RGB(170, 170, 170), Element = RGB(29, 29, 29),
+		Gradient = RGB(200, 200, 200), Shadow = RGB(0, 0, 0), HoveredElement = RGB(62, 62, 62),
+	},
+	sakura = {
+		Background = RGB(250, 243, 247), Tab = RGB(255, 249, 252), Outline = RGB(216, 190, 205), Inline = RGB(242, 230, 238),
+		Text = RGB(58, 36, 50), InactiveText = RGB(140, 108, 126), Accent = RGB(224, 86, 148), Element = RGB(252, 241, 247),
+		Gradient = RGB(242, 226, 236), Shadow = RGB(50, 22, 38), HoveredElement = RGB(240, 222, 233),
+	},
+	ice = {
+		Background = RGB(236, 244, 251), Tab = RGB(247, 251, 255), Outline = RGB(186, 206, 224), Inline = RGB(226, 238, 248),
+		Text = RGB(22, 42, 60), InactiveText = RGB(100, 124, 146), Accent = RGB(46, 144, 224), Element = RGB(234, 243, 251),
+		Gradient = RGB(224, 236, 248), Shadow = RGB(20, 40, 60), HoveredElement = RGB(216, 232, 246),
+	},
+	lavender = {
+		Background = RGB(243, 240, 252), Tab = RGB(252, 250, 255), Outline = RGB(204, 196, 230), Inline = RGB(234, 228, 248),
+		Text = RGB(44, 36, 72), InactiveText = RGB(118, 106, 152), Accent = RGB(126, 86, 224), Element = RGB(246, 242, 254),
+		Gradient = RGB(232, 226, 248), Shadow = RGB(30, 20, 60), HoveredElement = RGB(230, 222, 246),
+	},
 }
+-- Backwards-compatible alias for the original theme name.
+Themes.Obsidian = Themes.default
+local ThemeOrder = {
+	"default", "dark", "light", "amoled", "winter", "halloween", "ocean", "sunset", "emerald", "rose", "crimson", "forest", "nord", "dracula", "cyberpunk", "gold", "coffee", "monochrome", "sakura", "ice", "lavender",
+}
+local ThemeLabels = {
+	default = "Default", dark = "Dark", light = "Light", amoled = "AMOLED", winter = "Winter", halloween = "Halloween", ocean = "Ocean", sunset = "Sunset", emerald = "Emerald", rose = "Rose", crimson = "Crimson", forest = "Forest", nord = "Nord", dracula = "Dracula", cyberpunk = "Cyberpunk", gold = "Gold", coffee = "Coffee", monochrome = "Monochrome", sakura = "Sakura", ice = "Ice", lavender = "Lavender",
+}
+local BuiltinThemeIds, BuiltinThemeLabels = {}, {}
+for _, id in ThemeOrder do BuiltinThemeIds[id] = true; BuiltinThemeLabels[id] = ThemeLabels[id] or id end
+local CustomThemeIds = {}
+local function themeOptions()
+	local options = {}
+	for _, id in ThemeOrder do table.insert(options, ThemeLabels[id] or id) end
+	return options
+end
 local Casings = { "Normal", "Lower Case", "Upper Case", "Bold Case" }
+local FONT_FAMILY = "rbxasset://fonts/families/%s.json"
 local Fonts = {
-	Inter = INTER,
-	["Builder Sans"] = "rbxasset://fonts/families/BuilderSans.json",
-	Roboto = "rbxasset://fonts/families/Roboto.json",
-	Montserrat = "rbxasset://fonts/families/Montserrat.json",
-	["Source Sans Pro"] = "rbxasset://fonts/families/SourceSansPro.json",
-	Ubuntu = "rbxasset://fonts/families/Ubuntu.json",
-	Nunito = "rbxasset://fonts/families/Nunito.json",
-	Arimo = "rbxasset://fonts/families/Arimo.json",
+	Inter = INTER, ["Builder Sans"] = FONT_FAMILY:format("BuilderSans"), ["Builder Extended"] = FONT_FAMILY:format("BuilderExtended"),
+	Roboto = FONT_FAMILY:format("Roboto"), ["Roboto Condensed"] = FONT_FAMILY:format("RobotoCondensed"), Code = FONT_FAMILY:format("RobotoMono"),
+	Montserrat = FONT_FAMILY:format("Montserrat"), ["Source Sans Pro"] = FONT_FAMILY:format("SourceSansPro"), Ubuntu = FONT_FAMILY:format("Ubuntu"),
+	Nunito = FONT_FAMILY:format("Nunito"), Arimo = FONT_FAMILY:format("Arimo"), Oswald = FONT_FAMILY:format("Oswald"), Jura = FONT_FAMILY:format("Jura"),
+	["Josefin Sans"] = FONT_FAMILY:format("JosefinSans"), Michroma = FONT_FAMILY:format("Michroma"), ["Sci-Fi"] = FONT_FAMILY:format("SciFi"),
+	["Titillium Web"] = FONT_FAMILY:format("TitilliumWeb"), Merriweather = FONT_FAMILY:format("Merriweather"), Bangers = FONT_FAMILY:format("Bangers"),
+	Creepster = FONT_FAMILY:format("Creepster"), ["Fredoka One"] = FONT_FAMILY:format("FredokaOne"), ["Luckiest Guy"] = FONT_FAMILY:format("LuckiestGuy"),
+	["Permanent Marker"] = FONT_FAMILY:format("PermanentMarker"), ["Special Elite"] = FONT_FAMILY:format("SpecialElite"),
+	["Patrick Hand"] = FONT_FAMILY:format("PatrickHand"), ["Indie Flower"] = FONT_FAMILY:format("IndieFlower"), Kalam = FONT_FAMILY:format("Kalam"),
+	["Denk One"] = FONT_FAMILY:format("DenkOne"), Fondamento = FONT_FAMILY:format("Fondamento"), Grenze = FONT_FAMILY:format("Grenze"),
+	["Grenze Gotisch"] = FONT_FAMILY:format("GrenzeGotisch"), Damion = FONT_FAMILY:format("Damion"),
+	["Accidental Presidency"] = FONT_FAMILY:format("AccidentalPresidency"), Sarpanch = FONT_FAMILY:format("Sarpanch"), Gotham = FONT_FAMILY:format("GothamSSm"),
 }
-local FontOrder = { "Inter", "Builder Sans", "Roboto", "Montserrat", "Source Sans Pro", "Ubuntu", "Nunito", "Arimo" }
+local FontOrder = {
+	"Inter", "Builder Sans", "Roboto", "Montserrat", "Source Sans Pro", "Ubuntu", "Nunito", "Arimo",
+	"Builder Extended", "Roboto Condensed", "Code", "Oswald", "Jura", "Josefin Sans", "Michroma", "Sci-Fi",
+	"Titillium Web", "Merriweather", "Bangers", "Creepster", "Fredoka One", "Luckiest Guy", "Permanent Marker",
+	"Special Elite", "Patrick Hand", "Indie Flower", "Kalam", "Denk One", "Fondamento", "Grenze", "Grenze Gotisch",
+	"Damion", "Accidental Presidency", "Sarpanch", "Gotham",
+}
+local FontAliases = {
+	code = "Code", mono = "Code", monospace = "Code", ["roboto mono"] = "Code", robotomono = "Code",
+	["source sans"] = "Source Sans Pro", sourcesanspro = "Source Sans Pro", scifi = "Sci-Fi", ["sci fi"] = "Sci-Fi", gothamssm = "Gotham",
+}
+local function resolveFontName(name)
+	if type(name) ~= "string" then return nil end
+	local lower = string.lower(name)
+	for _, label in FontOrder do
+		if string.lower(label) == lower then return label end
+	end
+	return FontAliases[lower]
+end
 local WeightOrder = { "Regular", "Medium", "SemiBold", "Bold" }
 
-local Current = table.clone(Themes.Obsidian)
+local Current = table.clone(Themes.default)
+local ThemePaletteKeys = { "Background", "Tab", "Outline", "Inline", "Text", "InactiveText", "Accent", "Element", "Gradient", "Shadow", "HoveredElement" }
+local function resolveThemeName(name)
+	if type(name) ~= "string" then return nil end
+	local lower = string.lower(name)
+	if lower == "obsidian" then return "default" end
+	if Themes[lower] then return lower end
+	for _, id in ThemeOrder do
+		if lower == string.lower(ThemeLabels[id] or id) then return id end
+	end
+	return nil
+end
+local function applyPalette(key)
+	local palette = Themes[key] or Themes.default
+	for _, prop in ThemePaletteKeys do Current[prop] = palette[prop] or Themes.default[prop] end
+end
+
+local function trimText(value)
+	if type(value) ~= "string" then return "" end
+	return (string.gsub(value, "^%s*(.-)%s*$", "%1"))
+end
+
+local function resolvePaletteColor(value, fallback)
+	if typeof(value) == "Color3" then return value end
+	if type(value) == "string" then
+		local hex = string.match(value, "#?(%x%x%x%x%x%x)")
+		if hex then
+			local ok, color = pcall(Color3.fromHex, hex)
+			if ok then return color end
+		end
+	elseif type(value) == "table" then
+		local r, g, b = value.R or value.r or value[1], value.G or value.g or value[2], value.B or value.b or value[3]
+		if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+			if r > 1 or g > 1 or b > 1 then
+				return RGB(math.clamp(r, 0, 255), math.clamp(g, 0, 255), math.clamp(b, 0, 255))
+			end
+			return Color3.new(math.clamp(r, 0, 1), math.clamp(g, 0, 1), math.clamp(b, 0, 1))
+		end
+	end
+	return fallback
+end
+
+local function isReservedThemeName(name)
+	local lower = string.lower(name)
+	if lower == "obsidian" or BuiltinThemeIds[lower] then return true end
+	for _, label in BuiltinThemeLabels do
+		if lower == string.lower(label) then return true end
+	end
+	return false
+end
+
+local function themeIdForName(name)
+	local lower = string.lower(name)
+	local slug = string.gsub(lower, "[^%w]+", "_")
+	slug = string.gsub(slug, "^_+", "")
+	slug = string.gsub(slug, "_+$", "")
+	if #slug > 28 then slug = string.gsub(string.sub(slug, 1, 28), "_+$", "") end
+	local hash = 7
+	for index = 1, #lower do hash = (hash * 131 + string.byte(lower, index)) % 2147483647 end
+	local suffix = string.format("%07x", hash % 0x10000000)
+	return "custom_" .. (slug ~= "" and (slug .. "_") or "") .. suffix
+end
+
+local function buildCustomPalette(colors, base)
+	if type(colors) ~= "table" then return nil, "Theme colors are missing." end
+	local palette, valid = {}, false
+	for _, key in ThemePaletteKeys do
+		local fallback = (base and base[key]) or Themes.default[key]
+		local value = resolvePaletteColor(colors[key], nil)
+		if value then palette[key] = value; valid = true else palette[key] = fallback end
+	end
+	if not valid then return nil, "Theme colors are invalid." end
+	return palette
+end
+
+local function upsertCustomTheme(entry, basePalette)
+	if type(entry) ~= "table" then return nil, "Invalid theme data." end
+	local name = trimText(entry.name or entry.Name or entry.label or entry.Label)
+	if name == "" then return nil, "Enter a theme name first." end
+	if #name > 48 then return nil, "Theme name is too long." end
+	if isReservedThemeName(name) then return nil, ('"%s" is reserved for a built-in theme.'):format(name) end
+	local id = themeIdForName(name)
+	local existed = Themes[id] ~= nil
+	local colors = entry.colors or entry.Colors or entry.palette or entry.Palette
+	if colors == nil and entry.Background ~= nil then colors = entry end
+	local palette, err = buildCustomPalette(colors, existed and Themes[id] or basePalette or Themes.default)
+	if not palette then return nil, err end
+	Themes[id] = palette
+	ThemeLabels[id] = name
+	CustomThemeIds[id] = true
+	if not existed then table.insert(ThemeOrder, id) end
+	return id, nil, existed
+end
+
+local function removeCustomTheme(id)
+	if not CustomThemeIds[id] then return false end
+	CustomThemeIds[id] = nil
+	Themes[id] = nil
+	ThemeLabels[id] = nil
+	local index = table.find(ThemeOrder, id)
+	if index then table.remove(ThemeOrder, index) end
+	return true
+end
+
+local function serializeCustomThemes()
+	local list = {}
+	for _, id in ThemeOrder do
+		if CustomThemeIds[id] and Themes[id] then
+			local palette, colors = Themes[id], {}
+			for _, key in ThemePaletteKeys do colors[key] = palette[key]:ToHex() end
+			table.insert(list, { id = id, name = ThemeLabels[id] or id, colors = colors })
+		end
+	end
+	return list
+end
+
+local function importCustomThemes(data)
+	if type(data) ~= "table" then return false end
+	local list = type(data.themes) == "table" and data.themes or data
+	local changed = false
+	for key, entry in list do
+		if type(entry) == "table" then
+			local payload = {
+				name = entry.name or entry.Name or entry.label or entry.Label or (type(key) == "string" and key or nil),
+				colors = entry.colors or entry.Colors or entry.palette or entry.Palette,
+			}
+			if payload.colors == nil and entry.Background ~= nil then payload.colors = entry end
+			if upsertCustomTheme(payload) then changed = true end
+		end
+	end
+	return changed
+end
+
+local THEME_STORE_PATH = "ixa/themes.dat"
+local ThemeStoreMemory
+local SelectedThemeName, SelectedFontName = "default", "Inter"
+local StoredThemeName, StoredFontName
+
+local function readThemeStore()
+	if typeof(readfile) == "function" and typeof(isfile) == "function" then
+		if not isfile(THEME_STORE_PATH) then return nil end
+		local ok, text = pcall(readfile, THEME_STORE_PATH)
+		return ok and type(text) == "string" and text or nil
+	end
+	return ThemeStoreMemory
+end
+
+local function writeThemeStore()
+	local payload = { version = 1, themes = serializeCustomThemes(), theme = SelectedThemeName, font = SelectedFontName }
+	local ok, encoded = pcall(function() return HttpService:JSONEncode(payload) end)
+	if not ok then return end
+	if typeof(writefile) == "function" then
+		pcall(function()
+			if typeof(isfolder) == "function" and not isfolder("ixa") then makefolder("ixa") end
+			writefile(THEME_STORE_PATH, encoded)
+		end)
+	else
+		ThemeStoreMemory = encoded
+	end
+end
+
+local function loadThemeStore()
+	local raw = readThemeStore()
+	if type(raw) ~= "string" or raw == "" then return end
+	local ok, data = pcall(function() return HttpService:JSONDecode(raw) end)
+	if not ok or type(data) ~= "table" then return end
+	importCustomThemes(data.themes)
+	if type(data.theme) == "string" then StoredThemeName = resolveThemeName(data.theme) or StoredThemeName end
+	if type(data.font) == "string" then StoredFontName = resolveFontName(data.font) or StoredFontName end
+end
+
 local Casing = "Normal"
+local FontName = "Inter"
 local FontFamily = INTER
 local BodyWeight = Enum.FontWeight.SemiBold
+
+pcall(loadThemeStore)
 
 local Presets = {
 	Fast = { W = 42, Z = 1 },
@@ -119,9 +432,11 @@ local function place(target, prop, value, animated, preset)
 	if animated then animate(target, prop, value, preset) else snap(target, prop, value) end
 end
 
+local stepCache = {}
 local function stepAnimator(dt)
 	dt = math.min(dt, 1 / 20)
-	local cache = {}
+	local cache = stepCache
+	table.clear(cache)
 	local i = 1
 	while i <= #Active do
 		local e = Active[i]
@@ -182,7 +497,7 @@ local function ensureLoop()
 	FrameConnection = RunService.RenderStepped:Connect(function(dt)
 		stepAnimator(dt)
 		for job in Jobs do job(dt) end
-		sweepHover()
+		if next(HoverSet) then sweepHover() end
 	end)
 end
 
@@ -2367,6 +2682,7 @@ function Tab:clone(options)
 	local priorScrollEnabled = true
 
 	local renderJob
+	local syncAccum = 0
 	local function disconnectAll()
 		for _, connection in connections do connection:Disconnect() end
 		table.clear(connections)
@@ -2657,13 +2973,20 @@ function Tab:clone(options)
 		if destroyed then return end
 		preview.Active = self.Window.Visible and self.Window.CurrentTab == self and viewport.Visible
 		if not preview.Active then return end
-		if not preview.Model and os.clock() >= pendingAt then makeModel() end
+		if not preview.Model and os.clock() >= pendingAt then
+			makeModel()
+			syncAccum = 1
+		end
 		if preview.Model and preview.Root and preview.Root.Parent then
-			local sourceRootCFrame = preview.Root.CFrame
-			local targetRoot = targetRootCFrame
-			for _, pair in preview.Parts do
-				if pair.Source.Parent and pair.Copy.Parent then
-					pair.Copy.CFrame = targetRoot * sourceRootCFrame:ToObjectSpace(pair.Source.CFrame)
+			syncAccum += dt
+			if syncAccum >= 1 / 30 then
+				syncAccum = 0
+				local sourceRootCFrame = preview.Root.CFrame
+				local targetRoot = targetRootCFrame
+				for _, pair in preview.Parts do
+					if pair.Source.Parent and pair.Copy.Parent then
+						pair.Copy.CFrame = targetRoot * sourceRootCFrame:ToObjectSpace(pair.Source.CFrame)
+					end
 				end
 			end
 			warmElapsed += dt
@@ -2743,6 +3066,22 @@ function Window:Tab(options)
 		column.FadeTop, column.FadeBottom = edge(Offset(edgeX, 0), 270), edge(Dim2(0, edgeX, 1, -14), 90)
 		table.insert(self.Columns, column)
 		tab.Columns[index] = column
+		local function updateFades()
+			local y = scroll.CanvasPosition.Y
+			local showTop = y > 1
+			local showBottom = y < column.ContentH - scroll.AbsoluteSize.Y - 1
+			if showTop ~= column.ShowTop then
+				column.ShowTop = showTop
+				animate(column.FadeTop, "BackgroundTransparency", showTop and 0 or 1, "Fast")
+			end
+			if showBottom ~= column.ShowBottom then
+				column.ShowBottom = showBottom
+				animate(column.FadeBottom, "BackgroundTransparency", showBottom and 0 or 1, "Fast")
+			end
+		end
+		table.insert(self.Connections, scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(updateFades))
+		table.insert(self.Connections, scroll:GetPropertyChangedSignal("CanvasSize"):Connect(updateFades))
+		table.insert(self.Connections, scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateFades))
 	end
 
 	local function paint()
@@ -3009,106 +3348,12 @@ function Window:Notify(options)
 	task.delay(options.Duration or 3, entry.Dismiss)
 end
 
-local function outlineShape(shape, color, thickness, transparency)
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = color
-	stroke.Thickness = thickness or 1
-	stroke.Transparency = transparency or 0
-	stroke.Parent = shape
-	return stroke
-end
-
-local function seasonalShape(parent, name, x, y, width, height, color, radius, rotation, zIndex, transparency)
-	return new("Frame", {
-		Name = name, Position = Offset(x, y), Size = Offset(width, height),
-		BackgroundColor3 = color, BackgroundTransparency = transparency or 0, Radius = radius or FULL,
-		Rotation = rotation or 0, ZIndex = zIndex or 35,
-	}, parent)
-end
-
-local function buildHalloweenIcon(parent, kind, x, y, index)
-	local iconSize = kind == "Broom" and 66 or 54
-	local root = new("Frame", {
-		Name = kind .. "Silhouette", Position = UDim2.fromScale(x, y), Size = Offset(iconSize, iconSize),
-		BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 34,
-	}, parent)
-	root:SetAttribute("FloatIndex", index)
-	root:SetAttribute("BaseX", x)
-	root:SetAttribute("BaseY", y)
-	if kind == "Pumpkin" then
-		local shade, edge = RGB(255, 137, 48), RGB(255, 194, 105)
-		local left = seasonalShape(root, "PumpkinRib", 4, 22, 21, 24, shade, FULL, 0, 35, 0.08)
-		local right = seasonalShape(root, "PumpkinRib", 28, 22, 21, 24, shade, FULL, 0, 35, 0.08)
-		outlineShape(left, edge, 1, 0.58)
-		outlineShape(right, edge, 1, 0.58)
-		local body = seasonalShape(root, "PumpkinBody", 13, 18, 32, 30, shade, FULL, 0, 35, 0.03)
-		outlineShape(body, edge, 1, 0.5)
-		seasonalShape(root, "PumpkinStem", 26, 8, 8, 15, RGB(91, 158, 88), 3, 9, 37, 0)
-		seasonalShape(root, "PumpkinEye", 21, 29, 5, 8, RGB(60, 29, 34), 2, 18, 37, 0)
-		seasonalShape(root, "PumpkinEye", 34, 29, 5, 8, RGB(60, 29, 34), 2, -18, 37, 0)
-		seasonalShape(root, "PumpkinMouth", 25, 41, 11, 3, RGB(60, 29, 34), 2, 0, 37, 0)
-	elseif kind == "Ghost" then
-		local shade, edge = RGB(242, 241, 255), RGB(190, 177, 230)
-		local tail = seasonalShape(root, "GhostShroud", 12, 26, 33, 25, shade, 13, 0, 35, 0.03)
-		local head = seasonalShape(root, "GhostHead", 16, 8, 26, 30, shade, FULL, 0, 36, 0.02)
-		outlineShape(head, edge, 1, 0.66)
-		outlineShape(tail, edge, 1, 0.72)
-		seasonalShape(root, "GhostEye", 23, 26, 4, 8, RGB(43, 34, 58), FULL, -5, 37, 0)
-		seasonalShape(root, "GhostEye", 34, 26, 4, 8, RGB(43, 34, 58), FULL, 5, 37, 0)
-	elseif kind == "Skull" then
-		local bone, edge, ink = RGB(233, 225, 244), RGB(255, 243, 224), RGB(51, 35, 57)
-		local cranium = seasonalShape(root, "SkullCranium", 11, 5, 34, 31, bone, 15, 0, 35, 0.03)
-		local jaw = seasonalShape(root, "SkullJaw", 16, 28, 24, 17, bone, 5, 0, 35, 0.02)
-		outlineShape(cranium, edge, 1, 0.62)
-		outlineShape(jaw, edge, 1, 0.68)
-		seasonalShape(root, "SkullSocket", 17, 20, 9, 10, ink, FULL, 0, 37, 0)
-		seasonalShape(root, "SkullSocket", 31, 20, 9, 10, ink, FULL, 0, 37, 0)
-		seasonalShape(root, "SkullNose", 26, 31, 4, 5, ink, 1, 45, 37, 0)
-		for i = 1, 4 do seasonalShape(root, "SkullTooth", 19 + (i - 1) * 5, 38, 2, 6, edge, 1, 0, 37, 0) end
-	elseif kind == "Broom" then
-		local wood, straw = RGB(116, 75, 63), RGB(218, 177, 116)
-		seasonalShape(root, "BroomHandle", 31, 5, 3, 53, wood, 2, 28, 35, 0.04)
-		for i = 1, 7 do
-			seasonalShape(root, "BroomStraw", 12 + i * 4, 35 + math.abs(4 - i) * 2, 3, 22 - math.abs(4 - i) * 2, straw, 2, 20 + (i - 4) * 5, 35, 0.03)
-		end
-	end
-	return root
-end
-
-local function buildHalloweenWeb(parent)
-	local web = new("Frame", { Name = "Spiderweb", AnchorPoint = Vec2(1, 0), Position = Dim2(1, -2, 0, 2), Size = Offset(88, 88), BackgroundTransparency = 1, ZIndex = 34 }, parent)
-	local color, origin = RGB(166, 153, 184), Vec2(88, 0)
-	local rays = { Vec2(8, 0), Vec2(34, 3), Vec2(66, 16), Vec2(87, 42), Vec2(86, 77) }
-	local function line(x1, y1, x2, y2, alpha, width)
-		local dx, dy = x2 - x1, y2 - y1
-		local segment = new("Frame", {
-			Name = "WebThread", AnchorPoint = Vec2(0.5, 0.5), Position = Offset((x1 + x2) / 2, (y1 + y2) / 2),
-			Size = Offset(math.sqrt(dx * dx + dy * dy), width or 1), Rotation = math.deg(math.atan2(dy, dx)),
-			BackgroundColor3 = color, BackgroundTransparency = alpha, ZIndex = 35,
-		}, web)
-		return segment
-	end
-	for _, point in rays do line(origin.X, origin.Y, point.X, point.Y, 0.62, 1) end
-	for _, radius in { 0.25, 0.48, 0.71, 0.94 } do
-		for index = 1, #rays - 1 do
-			local first, second = rays[index], rays[index + 1]
-			line(origin.X + (first.X - origin.X) * radius, origin.Y + (first.Y - origin.Y) * radius, origin.X + (second.X - origin.X) * radius, origin.Y + (second.Y - origin.Y) * radius, 0.68, 1)
-		end
-	end
-	return web
-end
-
 function Window:_buildSeasonalDecorations()
 	local fx = new("Frame", {
-		Name = "SeasonalFX", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1,
+		Name = "ThemeFX", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1,
 		ClipsDescendants = true, Active = false, Selectable = false, ZIndex = -1,
 	}, self.Root)
 	self.SeasonFX = fx
-	local winterFx = new("Frame", { Name = "WinterLayer", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 30, Visible = false }, fx)
-	local halloweenFx = new("Frame", { Name = "HalloweenLayer", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1, Active = false, Selectable = false, ZIndex = 31, Visible = false }, fx)
-	self.WinterFader, self.HalloweenFader = newFader(winterFx), newFader(halloweenFx)
-	self.SeasonSnow, self.SeasonLights, self.SeasonGhosts, self.GarlandSegments = {}, {}, {}, {}
 	self.ThemeNodes, self.ThemeLines = {}, {}
 	local themeNetwork = new("Frame", {
 		Name = "ThemeNetwork", Size = Dim2(1, 0, 1, 0), BackgroundTransparency = 1,
@@ -3120,85 +3365,43 @@ function Window:_buildSeasonalDecorations()
 		local angle, speed = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0.015, 0.035)
 		local dot = new("Frame", {
 			Name = "NetworkPoint", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(3, 3),
-			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, Radius = FULL, ZIndex = 31, Visible = false,
+			Bg = "Text", BackgroundTransparency = 0.25, Radius = FULL, ZIndex = 31, Visible = false,
 		}, themeNetwork)
 		table.insert(self.ThemeNodes, {
 			Frame = dot, X = rng:NextNumber(0.03, 0.97), Y = rng:NextNumber(0.04, 0.96),
 			VX = math.cos(angle) * speed, VY = math.sin(angle) * speed,
 		})
 	end
-	for index = 1, 150 do
-		table.insert(self.ThemeLines, new("Frame", {
-			Name = "NetworkLine", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(0, 1),
-			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 30, Visible = false,
-		}, themeNetwork))
-	end
-	local lightColors = { RGB(220, 60, 68), RGB(220, 165, 50), RGB(60, 190, 120), RGB(80, 150, 220), RGB(210, 100, 170) }
-	for i = 1, 12 do
-		local segment = new("Frame", {
-			Name = "GarlandWireSegment", AnchorPoint = Vec2(0.5, 0.5), Size = Dim2(1 / 12, 0, 0, 1),
-			BackgroundColor3 = RGB(42, 78, 54), BackgroundTransparency = 0.35, ZIndex = 32,
-		}, winterFx)
-		segment:SetAttribute("SegmentIndex", i)
-		table.insert(self.GarlandSegments, segment)
-	end
-	for i = 1, 13 do
-		local x = 0.045 + (i - 1) * 0.076
-		local nodeY = 3 + math.sin((i - 1) / 12 * math.pi) * 7
-		local color = lightColors[(i - 1) % #lightColors + 1]
-		local outerGlow = new("Frame", {
-			Name = "BulbBloomOuter", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 3),
-			Size = Offset(10, 11), Radius = FULL, BackgroundColor3 = color, BackgroundTransparency = 0.96, ZIndex = 33,
-		}, winterFx)
-		local glow = new("Frame", {
-			Name = "BulbBloom", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 4),
-			Size = Offset(6, 7), Radius = FULL, BackgroundColor3 = color, BackgroundTransparency = 0.80, ZIndex = 34,
-		}, winterFx)
-		local socket = new("Frame", {
-			Name = "BulbSocket", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 1),
-			Size = Offset(2, 3), Radius = 1, BackgroundColor3 = RGB(42, 60, 46), ZIndex = 35,
-		}, winterFx)
-		local bulb = new("Frame", {
-			Name = "GarlandBulb", AnchorPoint = Vec2(0.5, 0), Position = UDim2.new(x, 0, 0, nodeY + 4),
-			Size = Offset(3, 4), Radius = FULL, BackgroundColor3 = color, ZIndex = 36,
-		}, winterFx)
-		outlineShape(bulb, color:Lerp(Color3.new(1, 1, 1), 0.3), 0.9, 0.18)
-		bulb:SetAttribute("LightIndex", i)
-		bulb:SetAttribute("BaseX", x)
-		bulb:SetAttribute("BulbColor", color)
-		glow:SetAttribute("LightIndex", i)
-		outerGlow:SetAttribute("LightIndex", i)
-		socket:SetAttribute("LightIndex", i)
-		table.insert(self.SeasonLights, { Bulb = bulb, Glow = glow, OuterGlow = outerGlow, Socket = socket, X = x, Color = color })
-	end
-	for i = 1, 12 do
-		local snow = new("TextLabel", {
-			Name = "Snowflake", Text = i % 3 == 0 and "✦" or "❄", TextSize = 10 + (i % 4) * 3,
-			TextColor3 = RGB(225, 243, 255), TextTransparency = 0.15, BackgroundTransparency = 1,
-			Position = UDim2.new(0.06 + ((i * 37) % 86) / 100, 0, (i * 19 % 90) / 100, 0),
-			Size = Offset(18, 18), ZIndex = 34,
-		}, winterFx)
-		snow:SetAttribute("SnowIndex", i)
-		table.insert(self.SeasonSnow, snow)
-	end
-	self.SeasonClock = 0
-	self:_updateSeasonalDecorations(self.ThemeName)
+	-- Every theme is colors-only: seasonal layers, garlands, lights, snow and holiday props
+	-- are intentionally never created. Network lines are pooled lazily in _updateThemeNetwork
+	-- (max NETWORK.MaxLines alive), so no hidden line frames exist when they are not needed.
+	self:_updateSeasonalDecorations()
 end
 
-function Window:_updateSeasonalDecorations(name)
+-- Background constellation tuning: fewer nodes, capped line count and 20 Hz updates
+-- keep the visual while cutting property writes on the RenderStepped thread dramatically.
+local NETWORK = {
+	MinNodes = 14, MaxNodes = 30, MaxLines = 48, Step = 1 / 20, Density = 12000,
+	Link = 1.3, MinDist = 80, MaxDist = 170,
+}
+
+local function newNetworkLine(network)
+	return new("Frame", {
+		Name = "NetworkLine", AnchorPoint = Vec2(0.5, 0.5), Size = Offset(0, 1),
+		Bg = "Text", BackgroundTransparency = 1, ZIndex = 30, Visible = false,
+	}, network)
+end
+
+function Window:_updateSeasonalDecorations()
 	local fx = self.SeasonFX
 	if not fx then return end
 	fx.Visible = true
 	self.ThemeNetwork.Visible = true
+	self.ThemeNetworkAccum = 0
 	self:_updateThemeNetwork(0)
 	task.defer(function()
 		if self.Screen and self.Screen.Parent then self:_updateThemeNetwork(0) end
 	end)
-	local winter, halloween = false, false
-	if winter and not self.WinterFader.Root.Visible then self.WinterFader:Show(nil, "Soft")
-	elseif not winter and self.WinterFader.Root.Visible then self.WinterFader:Hide(nil, "Smooth") end
-	if halloween and not self.HalloweenFader.Root.Visible then self.HalloweenFader:Show(nil, "Soft")
-	elseif not halloween and self.HalloweenFader.Root.Visible then self.HalloweenFader:Hide(nil, "Smooth") end
 end
 
 function Window:_updateThemeNetwork(dt)
@@ -3209,93 +3412,78 @@ function Window:_updateThemeNetwork(dt)
 	local size = network.AbsoluteSize / scale
 	local width, height = math.max(size.X, 1), math.max(size.Y, 1)
 	local nodes, pool = self.ThemeNodes, self.ThemeLines
-	local active = math.clamp(math.floor(width * height / 8500), 18, #nodes)
-	local maxDist = math.clamp(math.sqrt(width * height / active) * 1.45, 90, 190)
-	for index, node in nodes do
-		local on = index <= active
-		if node.Frame.Visible ~= on then node.Frame.Visible = on end
-		if on then
-			node.X += node.VX * dt
-			node.Y += node.VY * dt
-			if node.X < 0.02 or node.X > 0.98 then node.VX = -node.VX; node.X = math.clamp(node.X, 0.02, 0.98) end
-			if node.Y < 0.03 or node.Y > 0.97 then node.VY = -node.VY; node.Y = math.clamp(node.Y, 0.03, 0.97) end
-			node.Frame.Position = UDim2.fromScale(node.X, node.Y)
+	local layout = self.ThemeLayout
+	if not layout or math.abs(layout.Width - width) > 0.5 or math.abs(layout.Height - height) > 0.5 then
+		local area = width * height
+		local active = math.clamp(floor(area / NETWORK.Density), NETWORK.MinNodes, math.min(NETWORK.MaxNodes, #nodes))
+		local maxDist = math.clamp(math.sqrt(area / active) * NETWORK.Link, NETWORK.MinDist, NETWORK.MaxDist)
+		layout = { Width = width, Height = height, Active = active, MaxDist = maxDist, Limit = maxDist * maxDist }
+		self.ThemeLayout = layout
+		local previous = self.ThemeActiveCount or 0
+		if active ~= previous then
+			if active > previous then
+				for index = previous + 1, active do nodes[index].Frame.Visible = true end
+			else
+				for index = active + 1, previous do nodes[index].Frame.Visible = false end
+			end
+			self.ThemeActiveCount = active
 		end
 	end
-	local used, total, limit = 0, #pool, maxDist * maxDist
+	local active, maxDist, limit = layout.Active, layout.MaxDist, layout.Limit
+	for index = 1, active do
+		local node = nodes[index]
+		local x, y = node.X, node.Y
+		if dt ~= 0 then
+			x += node.VX * dt
+			y += node.VY * dt
+			if x < 0.02 then x = 0.02; node.VX = -node.VX
+			elseif x > 0.98 then x = 0.98; node.VX = -node.VX end
+			if y < 0.03 then y = 0.03; node.VY = -node.VY
+			elseif y > 0.97 then y = 0.97; node.VY = -node.VY end
+			node.X, node.Y = x, y
+		end
+		node.Frame.Position = UDim2.new(x, 0, y, 0)
+	end
+	local used, maxLines = 0, NETWORK.MaxLines
 	for i = 1, active - 1 do
+		if used >= maxLines then break end
 		local a = nodes[i]
+		local ax, ay = a.X * width, a.Y * height
 		for j = i + 1, active do
+			if used >= maxLines then break end
 			local b = nodes[j]
-			local dx, dy = (b.X - a.X) * width, (b.Y - a.Y) * height
+			local dx, dy = b.X * width - ax, b.Y * height - ay
 			local squared = dx * dx + dy * dy
-			if squared < limit and used < total then
-				local distance = math.sqrt(squared)
+			if squared < limit then
 				used += 1
 				local frame = pool[used]
-				frame.Visible = true
-				frame.Position = UDim2.fromScale((a.X + b.X) / 2, (a.Y + b.Y) / 2)
-				frame.Size = UDim2.fromOffset(distance, 1)
+				if not frame then
+					frame = newNetworkLine(network)
+					pool[used] = frame
+				end
+				if not frame.Visible then frame.Visible = true end
+				local distance = math.sqrt(squared)
+				frame.Position = UDim2.new((a.X + b.X) * 0.5, 0, (a.Y + b.Y) * 0.5, 0)
+				frame.Size = UDim2.new(0, distance, 0, 1)
 				frame.Rotation = math.deg(math.atan2(dy, dx))
 				frame.BackgroundTransparency = 0.4 + 0.45 * (distance / maxDist)
 			end
 		end
 	end
-	for i = used + 1, total do
-		if pool[i].Visible then pool[i].Visible = false else break end
+	for index = used + 1, #pool do
+		local frame = pool[index]
+		if frame.Visible then frame.Visible = false else break end
 	end
 end
 
 function Window:_stepSeasonalDecorations(dt)
 	if not self.Visible or not self.SeasonFX or not self.SeasonFX.Visible then return end
-	self.SeasonClock += dt
-	local clock = self.SeasonClock
-	self:_updateThemeNetwork(dt)
-	if self.ThemeName == "Winter" then
-		for _, snow in self.SeasonSnow do
-			local index = snow:GetAttribute("SnowIndex")
-			local phase = ((index * 0.137) + clock * (0.055 + index % 4 * 0.012)) % 1
-			local x = 0.06 + ((index * 37) % 86) / 100 + math.sin(clock * 1.2 + index) * 0.012
-			snow.Position = UDim2.fromScale(x, phase)
-			snow.Rotation = math.sin(clock + index) * 18
-		end
-		local function garlandY(point)
-			return 3 + math.sin(point * math.pi) * 7 + math.sin(clock * 0.65 + point * 5) * 0.4
-		end
-		local width = math.max(self.SeasonFX.AbsoluteSize.X, 1)
-		for _, segment in self.GarlandSegments do
-			local index = segment:GetAttribute("SegmentIndex")
-			local p1, p2 = (index - 1) / 12, index / 12
-			local x1, x2 = 0.045 + p1 * 0.912, 0.045 + p2 * 0.912
-			local y1, y2 = garlandY(p1), garlandY(p2)
-			local dx, dy = (x2 - x1) * width, y2 - y1
-			segment.Position = UDim2.new((x1 + x2) / 2, 0, 0, (y1 + y2) / 2)
-			segment.Size = UDim2.new(x2 - x1, 0, 0, 1.25)
-			segment.Rotation = math.deg(math.atan2(dy, dx))
-		end
-		for _, light in self.SeasonLights do
-			local index = light.Bulb:GetAttribute("LightIndex")
-			local pulse = 0.52 + 0.48 * (0.5 + 0.5 * math.sin(clock * 2.8 + index * 0.91))
-			local sway = math.sin(clock * 1.35 + index * 0.7) * 1.0
-			local y = garlandY((index - 1) / 12)
-			light.Socket.Position = UDim2.new(light.X, sway, 0, y + 1)
-			light.Bulb.Position = UDim2.new(light.X, sway, 0, y + 4)
-			light.Glow.Position = UDim2.new(light.X, sway, 0, y + 4)
-			light.OuterGlow.Position = UDim2.new(light.X, sway, 0, y + 3)
-			light.Bulb.BackgroundColor3 = light.Color:Lerp(Color3.new(1, 1, 1), 0.22 + pulse * 0.22)
-			light.Bulb.BackgroundTransparency = 0.1 + (1 - pulse) * 0.15
-			light.Glow.BackgroundTransparency = 0.86 - pulse * 0.3
-			light.OuterGlow.BackgroundTransparency = 0.97 - pulse * 0.06
-			light.Bulb.Size = Offset(3, 4)
-			light.Bulb.Rotation = math.sin(clock * 1.35 + index * 0.7) * 3
-		end
-	elseif self.ThemeName == "Halloween" then
-		for _, accent in self.SeasonGhosts do
-			local index = accent:GetAttribute("FloatIndex")
-			local x, y = accent:GetAttribute("BaseX"), accent:GetAttribute("BaseY")
-			accent.Position = UDim2.fromScale(x + math.sin(clock * 0.9 + index) * 0.004, y + math.sin(clock * 1.1 + index) * 0.009)
-			accent.Rotation = math.sin(clock * 0.8 + index) * 2
-		end
+	local accum = (self.ThemeNetworkAccum or 0) + dt
+	if accum >= NETWORK.Step then
+		self.ThemeNetworkAccum = accum % NETWORK.Step
+		self:_updateThemeNetwork(math.min(accum, 0.1))
+	else
+		self.ThemeNetworkAccum = accum
 	end
 end
 
@@ -3305,14 +3493,89 @@ function Window:SetCasing(name, silent)
 	if not silent then self:Notify(('Set casing to "%s".'):format(name)) end
 end
 
-function Window:SetFont(name)
-	FontFamily = Fonts[name] or name
+function Window:SetFont(name, silent)
+	local label = resolveFontName(name)
+	local family = label and Fonts[label]
+	if not family and type(name) == "string" and name ~= "" then label, family = name, name end
+	if not family then
+		if not silent then self:Notify({ Text = "Unknown font: " .. tostring(name), Type = "error" }) end
+		return false
+	end
+	FontName, FontFamily = label, family
+	self.FontName = label
+	SelectedFontName = label
 	applyTextSettings()
+	local dropdown = self.FontDropdown
+	if dropdown and table.find(FontOrder, label) and dropdown.Value ~= label then dropdown:Set(label, true) end
+	writeThemeStore()
+	if not silent then self:Notify(('Set font to "%s".'):format(label)) end
+	return true
 end
 
 function Window:SetTextWeight(name)
 	BodyWeight = Enum.FontWeight[name]
 	applyTextSettings()
+end
+
+function Window:SetTheme(name, silent)
+	local key = resolveThemeName(name)
+	if not key then
+		if not silent then self:Notify({ Text = "Unknown theme: " .. tostring(name), Type = "error" }) end
+		return false
+	end
+	self.ThemeName = key
+	SelectedThemeName = key
+	applyPalette(key)
+	-- Colors are bound through Current, so snapping every bound property repaints the
+	-- whole menu once without spawning hundreds of animations.
+	for inst in Bound do refresh(inst, false) end
+	local dropdown = self.ThemeDropdown
+	if dropdown then
+		local label = ThemeLabels[key] or key
+		if not table.find(dropdown.Options, label) then dropdown:SetOptions(themeOptions()) end
+		if dropdown.Value ~= label then dropdown:Set(label, true) end
+	end
+	writeThemeStore()
+	if not silent then self:Notify({ Text = ('Set theme to "%s".'):format(ThemeLabels[key] or key) }) end
+	return true
+end
+
+function Window:SyncThemeOptions()
+	local dropdown = self.ThemeDropdown
+	if not dropdown then return end
+	dropdown:SetOptions(themeOptions())
+	local label = ThemeLabels[self.ThemeName] or self.ThemeName
+	if dropdown.Value ~= label then dropdown:Set(label, true) end
+end
+
+function Window:SaveCustomTheme(name, colors, silent)
+	local id, err, existed = upsertCustomTheme({ name = name, colors = colors }, Current)
+	if not id then
+		if not silent then self:Notify({ Text = err or "Could not save theme.", Type = "error" }) end
+		return nil, err
+	end
+	self:SyncThemeOptions()
+	self:SetTheme(id, true)
+	if not silent then
+		local label = ThemeLabels[id] or id
+		self:Notify({ Text = (existed and 'Updated theme "%s".' or 'Created theme "%s".'):format(label), Type = "success" })
+	end
+	return id
+end
+
+function Window:DeleteCustomTheme(name, silent)
+	local id = resolveThemeName(name)
+	if not id or not CustomThemeIds[id] then
+		if not silent then self:Notify({ Text = "Only custom themes can be deleted.", Type = "warning" }) end
+		return false
+	end
+	local label = ThemeLabels[id] or id
+	if self.ThemeName == id then self:SetTheme("default", true) end
+	removeCustomTheme(id)
+	self:SyncThemeOptions()
+	writeThemeStore()
+	if not silent then self:Notify({ Text = ('Deleted custom theme "%s".'):format(label), Type = "success" }) end
+	return true
 end
 
 function Window:CloseFloating()
@@ -3425,31 +3688,40 @@ end
 
 function Window:_updateTooltip(dt)
 	local tip = self.Tooltip
-	local target
-	if self.Visible and not self.Search.Open and not self.ActivePopup and not self.OpenDropdown and self.CurrentTab then
-		local point = mousePos()
-		for _, item in self.TooltipItems do
-			local section = item.Section
-			if item.Visible and section.Tab == self.CurrentTab and not section.Dragging
-				and inside(section.Column.Scroll, point) and inside(item.Frame, point) then
-				target = item
-				break
+	local scan = (self.TooltipScan or 0) + dt
+	if scan >= 0.05 then
+		self.TooltipScan = 0
+		local target, point
+		if self.Visible and not self.Search.Open and not self.ActivePopup and not self.OpenDropdown and self.CurrentTab then
+			point = mousePos()
+			for _, item in self.TooltipItems do
+				local section = item.Section
+				if item.Visible and section.Tab == self.CurrentTab and not section.Dragging
+					and inside(section.Column.Scroll, point) and inside(item.Frame, point) then
+					target = item
+					break
+				end
 			end
 		end
+		self.TooltipPoint = point
+		if target ~= tip.Item then
+			tip.Item, tip.Time, tip.Shown = target, 0, false
+			tip.Frame.Visible = false
+		end
+	else
+		self.TooltipScan = scan
 	end
-	if target ~= tip.Item then
-		tip.Item, tip.Time, tip.Shown = target, 0, false
-		tip.Frame.Visible = false
-	end
-	if not target then return end
+	if not tip.Item then return end
 	tip.Time += dt
 	if not tip.Shown and tip.Time >= 0.45 then
 		tip.Shown = true
-		setText(tip.Text, target.Tooltip)
+		setText(tip.Text, tip.Item.Tooltip)
 		tip.Frame.Visible = true
 	end
 	if tip.Shown then
-		local point, screen, size = mousePos(), self.Screen.AbsoluteSize, tip.Frame.AbsoluteSize
+		local point = self.TooltipPoint
+		if not point then return end
+		local screen, size = self.Screen.AbsoluteSize, tip.Frame.AbsoluteSize
 		local x = math.clamp(point.X + 14, 4, math.max(4, screen.X - size.X - 4))
 		local y = math.clamp(point.Y + 18, 4, math.max(4, screen.Y - size.Y - 4))
 		tip.Frame.Position = Offset(x, y)
@@ -3918,6 +4190,11 @@ end
 function Window:SetVisible(visible)
 	if self.Visible == visible then return end
 	self.Visible = visible
+	if not visible then
+		local tip = self.Tooltip
+		if tip then tip.Item, tip.Time, tip.Shown = nil, 0, false; tip.Frame.Visible = false end
+		self.TooltipScan = 0
+	end
 	self.VisibilityGeneration += 1
 	local generation = self.VisibilityGeneration
 	self.VisibilityTransition = true
@@ -3971,28 +4248,43 @@ function Window:_serialize()
 		end
 		if value ~= nil then data[flag] = value end
 	end
+	-- Reserved keys: the active theme/font and every custom theme travel with the config.
+	data.__themes = serializeCustomThemes()
+	data.__theme = self.ThemeName
+	data.__font = self.FontName or FontName
 	return HttpService:JSONEncode(data)
 end
 
 function Window:_deserialize(json)
 	local data = HttpService:JSONDecode(json)
+	if type(data) ~= "table" then error("invalid config") end
+	local themesChanged = false
+	if type(data.__themes) == "table" then
+		themesChanged = importCustomThemes(data.__themes)
+		if themesChanged then self:SyncThemeOptions() end
+	end
 	for flag, value in data do
-		local object = self.Flags[flag]
-		if object then
-			if object.Swatch then
-				object:Set(Color3.fromHex(value.Color), value.Alpha)
-			elseif object.Chip then
-				object.Mode = value.Mode or object.Mode
-				local key = nil
-				if value.Key then
-					key = string.find(value.Key, "MouseButton", 1, true) and Enum.UserInputType[value.Key] or Enum.KeyCode[value.Key]
+		if type(flag) == "string" and string.sub(flag, 1, 2) ~= "__" then
+			local object = self.Flags[flag]
+			if object then
+				if object.Swatch then
+					object:Set(Color3.fromHex(value.Color), value.Alpha)
+				elseif object.Chip then
+					object.Mode = value.Mode or object.Mode
+					local key = nil
+					if value.Key then
+						key = string.find(value.Key, "MouseButton", 1, true) and Enum.UserInputType[value.Key] or Enum.KeyCode[value.Key]
+					end
+					object:Set(key)
+				else
+					object:Set(value)
 				end
-				object:Set(key)
-			else
-				object:Set(value)
 			end
 		end
 	end
+	if type(data.__theme) == "string" and data.__theme ~= "" then self:SetTheme(data.__theme, true) end
+	if type(data.__font) == "string" and data.__font ~= "" then self:SetFont(data.__font, true) end
+	if themesChanged then writeThemeStore() end
 end
 
 function Window:ListConfigs()
@@ -4136,13 +4428,40 @@ function Window:BuildSettings(tab)
 	})
 
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
+	self.ThemeDropdown = menu:Dropdown({ Name = "Theme", Options = themeOptions(), Default = ThemeLabels[self.ThemeName] or "Default", NoSave = true, Callback = function(value) self:SetTheme(value) end })
 	menu:Dropdown({ Name = "Casing", Options = Casings, Default = "Normal", NoSave = true, Callback = function(value) self:SetCasing(value) end })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
 		menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Watermark] = value; self:SetOverlayVisible(self.Watermark, value) end })
 		menu:Toggle({ Name = "Hotkey List", Default = false, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Hotkeys] = value; self:SetOverlayVisible(self.Hotkeys, value) end })
-	menu:Dropdown({ Name = "Font", Options = FontOrder, Default = "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
+	self.FontDropdown = menu:Dropdown({ Name = "Font", Options = FontOrder, Default = FontName or "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
 	menu:Dropdown({ Name = "Text Weight", Options = WeightOrder, Default = BodyWeight.Name, NoSave = true, Callback = function(value) self:SetTextWeight(value) end })
+
+	local custom = tab:Section({ Name = "Custom Themes", Icon = "cube", Side = 2 })
+	local customName = custom:Textbox({ Placeholder = "Theme name", NoSave = true })
+	local customPickers = {}
+	for _, key in ThemePaletteKeys do
+		customPickers[key] = custom:Colorpicker({ Name = key, Default = Current[key], NoSave = true, Indexed = false })
+	end
+	local function pickerPalette()
+		local palette = {}
+		for _, key in ThemePaletteKeys do palette[key] = customPickers[key].Value end
+		return palette
+	end
+	custom:Button({ Name = "Save Theme", Callback = function() self:SaveCustomTheme(customName.Instance.Text, pickerPalette()) end })
+	custom:Button({ Name = "Load Selected Colors", Callback = function()
+		local palette = Themes[self.ThemeName] or Themes.default
+		for _, key in ThemePaletteKeys do customPickers[key]:Set(palette[key], nil, true) end
+		if CustomThemeIds[self.ThemeName] then customName:Set(ThemeLabels[self.ThemeName] or "", true) end
+		self:Notify({ Text = ('Loaded colors from "%s".'):format(ThemeLabels[self.ThemeName] or self.ThemeName) })
+	end })
+	custom:Button({ Name = "Delete Selected Theme", Callback = function()
+		if not CustomThemeIds[self.ThemeName] then
+			self:Notify({ Text = "Pick a custom theme in the Theme list first.", Type = "warning" })
+			return
+		end
+		self:DeleteCustomTheme(self.ThemeName)
+	end })
 
 	if saved then
 		task.defer(function()
@@ -4320,14 +4639,20 @@ function Window:_buildWatermark(options)
 	}, infoBody)
 	timeText.LayoutOrder = 11
 
+	local pingItem, pingChecked = nil, false
 	self.WatermarkClockUpdate = function()
 		if player then userText.Text = player.DisplayName end
-		local okFps, fps = pcall(function() return workspace:GetRealPhysicsFPS() end)
+		local okFps, fps = pcall(workspace.GetRealPhysicsFPS, workspace)
 		if okFps and type(fps) == "number" then fpsText.Text = tostring(math.floor(fps + 0.5)) end
-		local okPing, ping = pcall(function()
-			return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-		end)
-		if okPing and type(ping) == "number" then pingText.Text = tostring(math.floor(ping + 0.5)) .. "ms" end
+		if not pingChecked then
+			pingChecked = true
+			local ok, item = pcall(function() return game:GetService("Stats").Network.ServerStatsItem["Data Ping"] end)
+			if ok then pingItem = item end
+		end
+		if pingItem then
+			local okPing, ping = pcall(pingItem.GetValue, pingItem)
+			if okPing and type(ping) == "number" then pingText.Text = tostring(math.floor(ping + 0.5)) .. "ms" end
+		end
 		timeText.Text = os.date("%H:%M")
 	end
 	self.Watermark = frame
@@ -4448,7 +4773,7 @@ function Window:Destroy()
 	self.Screen:Destroy()
 end
 
-local ixa = { Themes = Themes, Metrics = Metrics, Fonts = Fonts, ResolveImage = resolveImage, ImageIds = ImageIds, Thumbs = Thumbs }
+local ixa = { Themes = Themes, ThemeOrder = ThemeOrder, ThemeLabels = ThemeLabels, Metrics = Metrics, Fonts = Fonts, FontOrder = FontOrder, ResolveImage = resolveImage, ImageIds = ImageIds, Thumbs = Thumbs }
 
 local LastWindow
 
@@ -4457,8 +4782,20 @@ function ixa.new(options)
 	local globalEnv = typeof(getgenv) == "function" and getgenv() or nil
 	local previous = LastWindow or (globalEnv and globalEnv.__ixaWindow)
 	if previous then pcall(previous.Destroy, previous) end
-	for key, value in Themes.Obsidian do Current[key] = value end
-	if options.Font then FontFamily = Fonts[options.Font] or options.Font end
+	local requestedTheme = options.Theme or options.ThemeName
+	local initialTheme
+	if requestedTheme ~= nil then
+		initialTheme = resolveThemeName(requestedTheme) or "default"
+	else
+		initialTheme = StoredThemeName or "default"
+	end
+	SelectedThemeName = initialTheme
+	applyPalette(initialTheme)
+	local requestedFont = options.Font
+	local initialFont = resolveFontName(requestedFont)
+	if not initialFont and type(requestedFont) == "string" and requestedFont ~= "" then initialFont = requestedFont end
+	if not initialFont then initialFont = StoredFontName or "Inter" end
+	FontName, FontFamily, SelectedFontName = initialFont, Fonts[initialFont] or initialFont, initialFont
 	local minSize = options.MinSize or Vec2(Metrics.MinWindowW, Metrics.MinWindowH)
 	minSize = Vec2(minSize.X - minSize.X % 2, minSize.Y - minSize.Y % 2)
 	local startSize = options.Size or Vec2(Metrics.WindowW, Metrics.WindowH)
@@ -4470,7 +4807,7 @@ function ixa.new(options)
 		HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, FlagOwners = {},
 		SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
 		VisibilityGeneration = 0, OverlayRest = {}, OverlayTarget = {}, OverlayAnimating = {}, OverlayEnabled = {},
-		Visible = true, ThemeName = "Obsidian", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
+		Visible = true, ThemeName = initialTheme, FontName = initialFont, MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0, DropdownClosedAt = 0,
 	}, Window)
 	ensureLoop()
@@ -4519,6 +4856,7 @@ function ixa.new(options)
 			if top ~= showTop then showTop = top; animate(fadeTop, "BackgroundTransparency", top and 0 or 1, "Fast") end
 			if bottom ~= showBottom then showBottom = bottom; animate(fadeBottom, "BackgroundTransparency", bottom and 0 or 1, "Fast") end
 		end
+		table.insert(win.Connections, win.TabList:GetPropertyChangedSignal("CanvasPosition"):Connect(win.SidebarFade))
 	end
 	local searchButton = new("TextButton", {
 		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
@@ -4665,29 +5003,18 @@ function ixa.new(options)
 	local function perFrame(dt)
 		clock += dt
 		colorClock += dt
-		watermarkClock += dt
-		if win.WatermarkClockUpdate and watermarkClock >= 1 then watermarkClock %= 1; win.WatermarkClockUpdate() end
-		win:_stepSeasonalDecorations(dt)
-		if win.SidebarFade then win.SidebarFade() end
-		win:_updateTooltip(dt)
-		if win.OpenDropdown then win.OpenDropdown.Follow() end
-		if win.CurrentTab then
-			for _, column in win.CurrentTab.Columns do
-				local y = column.Scroll.CanvasPosition.Y
-				local showTop, showBottom = y > 1, y < column.ContentH - column.Scroll.AbsoluteSize.Y - 1
-				if showTop ~= column.ShowTop then
-					column.ShowTop = showTop
-					animate(column.FadeTop, "BackgroundTransparency", showTop and 0 or 1, "Fast")
-				end
-				if showBottom ~= column.ShowBottom then
-					column.ShowBottom = showBottom
-					animate(column.FadeBottom, "BackgroundTransparency", showBottom and 0 or 1, "Fast")
-				end
-			end
+		if win.Watermark.Visible then
+			watermarkClock += dt
+			if win.WatermarkClockUpdate and watermarkClock >= 1 then watermarkClock %= 1; win.WatermarkClockUpdate() end
 		end
-		if win.Search.Dirty then
-			win.Search.Dirty = false
-			win.Search.Sync()
+		if win.Visible then
+			win:_stepSeasonalDecorations(dt)
+			win:_updateTooltip(dt)
+			if win.OpenDropdown then win.OpenDropdown.Follow() end
+			if win.Search.Dirty then
+				win.Search.Dirty = false
+				win.Search.Sync()
+			end
 		end
 		if colorClock >= 1 / 30 then
 			colorClock = 0
