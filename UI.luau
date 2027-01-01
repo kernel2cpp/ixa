@@ -475,6 +475,7 @@ local function stepAnimator(dt)
 end
 
 local FrameConnection
+local HoverSet = {}
 local sweepHover
 local function ensureLoop()
 	if FrameConnection then return end
@@ -734,7 +735,6 @@ local function beginDrag(onMove, onEnd, onFrame)
 end
 
 local Focus
-local HoverSet = {}
 
 local function isShown(inst)
 	local node = inst
