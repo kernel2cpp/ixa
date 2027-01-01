@@ -1,4 +1,3 @@
--- test 1
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -119,29 +118,14 @@ local Themes = {
 		Text = RGB(245, 245, 245), InactiveText = RGB(155, 155, 155), Accent = RGB(170, 170, 170), Element = RGB(29, 29, 29),
 		Gradient = RGB(200, 200, 200), Shadow = RGB(0, 0, 0), HoveredElement = RGB(62, 62, 62),
 	},
-	sakura = {
-		Background = RGB(250, 243, 247), Tab = RGB(255, 249, 252), Outline = RGB(216, 190, 205), Inline = RGB(242, 230, 238),
-		Text = RGB(58, 36, 50), InactiveText = RGB(140, 108, 126), Accent = RGB(224, 86, 148), Element = RGB(252, 241, 247),
-		Gradient = RGB(242, 226, 236), Shadow = RGB(50, 22, 38), HoveredElement = RGB(240, 222, 233),
-	},
-	ice = {
-		Background = RGB(236, 244, 251), Tab = RGB(247, 251, 255), Outline = RGB(186, 206, 224), Inline = RGB(226, 238, 248),
-		Text = RGB(22, 42, 60), InactiveText = RGB(100, 124, 146), Accent = RGB(46, 144, 224), Element = RGB(234, 243, 251),
-		Gradient = RGB(224, 236, 248), Shadow = RGB(20, 40, 60), HoveredElement = RGB(216, 232, 246),
-	},
-	lavender = {
-		Background = RGB(243, 240, 252), Tab = RGB(252, 250, 255), Outline = RGB(204, 196, 230), Inline = RGB(234, 228, 248),
-		Text = RGB(44, 36, 72), InactiveText = RGB(118, 106, 152), Accent = RGB(126, 86, 224), Element = RGB(246, 242, 254),
-		Gradient = RGB(232, 226, 248), Shadow = RGB(30, 20, 60), HoveredElement = RGB(230, 222, 246),
-	},
 }
 -- Backwards-compatible alias for the original theme name.
 Themes.Obsidian = Themes.default
 local ThemeOrder = {
-	"default", "dark", "light", "amoled", "winter", "halloween", "ocean", "sunset", "emerald", "rose", "crimson", "forest", "nord", "dracula", "cyberpunk", "gold", "coffee", "monochrome", "sakura", "ice", "lavender",
+	"default", "dark", "light", "amoled", "winter", "halloween", "ocean", "sunset", "emerald", "rose", "crimson", "forest", "nord", "dracula", "cyberpunk", "gold", "coffee", "monochrome",
 }
 local ThemeLabels = {
-	default = "Default", dark = "Dark", light = "Light", amoled = "AMOLED", winter = "Winter", halloween = "Halloween", ocean = "Ocean", sunset = "Sunset", emerald = "Emerald", rose = "Rose", crimson = "Crimson", forest = "Forest", nord = "Nord", dracula = "Dracula", cyberpunk = "Cyberpunk", gold = "Gold", coffee = "Coffee", monochrome = "Monochrome", sakura = "Sakura", ice = "Ice", lavender = "Lavender",
+	default = "Default", dark = "Dark", light = "Light", amoled = "AMOLED", winter = "Winter", halloween = "Halloween", ocean = "Ocean", sunset = "Sunset", emerald = "Emerald", rose = "Rose", crimson = "Crimson", forest = "Forest", nord = "Nord", dracula = "Dracula", cyberpunk = "Cyberpunk", gold = "Gold", coffee = "Coffee", monochrome = "Monochrome",
 }
 local BuiltinThemeIds, BuiltinThemeLabels = {}, {}
 for _, id in ThemeOrder do BuiltinThemeIds[id] = true; BuiltinThemeLabels[id] = ThemeLabels[id] or id end
