@@ -1,3 +1,4 @@
+-- test 2
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -3472,9 +3473,16 @@ function Window:_stepSeasonalDecorations(dt)
 end
 
 function Window:SetCasing(name, silent)
+	if not table.find(Casings, name) then
+		if not silent then self:Notify({ Text = "Unknown casing: " .. tostring(name), Type = "error" }) end
+		return false
+	end
 	Casing = name
 	applyTextSettings()
+	local dropdown = self.CasingDropdown
+	if dropdown and dropdown.Value ~= name then dropdown:Set(name, true) end
 	if not silent then self:Notify(('Set casing to "%s".'):format(name)) end
+	return true
 end
 
 function Window:SetFont(name, silent)
@@ -3496,9 +3504,13 @@ function Window:SetFont(name, silent)
 	return true
 end
 
-function Window:SetTextWeight(name)
+function Window:SetTextWeight(name, silent)
+	if type(name) ~= "string" or not table.find(WeightOrder, name) then return false end
 	BodyWeight = Enum.FontWeight[name]
 	applyTextSettings()
+	local dropdown = self.WeightDropdown
+	if dropdown and dropdown.Value ~= name then dropdown:Set(name, true) end
+	return true
 end
 
 function Window:SetTheme(name, silent)
@@ -4232,10 +4244,14 @@ function Window:_serialize()
 		end
 		if value ~= nil then data[flag] = value end
 	end
-	-- Reserved keys: the active theme/font and every custom theme travel with the config.
+	-- Reserved keys: the active theme, font, casing, text weight and every custom theme
+	-- travel with the config.
 	data.__themes = serializeCustomThemes()
 	data.__theme = self.ThemeName
 	data.__font = self.FontName or FontName
+	data.__casing = Casing
+	data.__weight = BodyWeight.Name
+	if self.WatermarkState then data.__watermark = table.clone(self.WatermarkState) end
 	return HttpService:JSONEncode(data)
 end
 
@@ -4268,6 +4284,13 @@ function Window:_deserialize(json)
 	end
 	if type(data.__theme) == "string" and data.__theme ~= "" then self:SetTheme(data.__theme, true) end
 	if type(data.__font) == "string" and data.__font ~= "" then self:SetFont(data.__font, true) end
+	if type(data.__casing) == "string" then self:SetCasing(data.__casing, true) end
+	if type(data.__weight) == "string" then self:SetTextWeight(data.__weight, true) end
+	if type(data.__watermark) == "table" then
+		for key, value in data.__watermark do
+			if type(key) == "string" and type(value) == "boolean" then self:SetWatermarkItem(key, value, true) end
+		end
+	end
 	if themesChanged then writeThemeStore() end
 end
 
@@ -4413,13 +4436,27 @@ function Window:BuildSettings(tab)
 
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
 	self.ThemeDropdown = menu:Dropdown({ Name = "Theme", Options = themeOptions(), Default = ThemeLabels[self.ThemeName] or "Default", NoSave = true, Callback = function(value) self:SetTheme(value) end })
-	menu:Dropdown({ Name = "Casing", Options = Casings, Default = "Normal", NoSave = true, Callback = function(value) self:SetCasing(value) end })
+	self.CasingDropdown = menu:Dropdown({ Name = "Casing", Options = Casings, Default = Casing, NoSave = true, Callback = function(value) self:SetCasing(value) end })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
-		menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Watermark] = value; self:SetOverlayVisible(self.Watermark, value) end })
-		menu:Toggle({ Name = "Hotkey List", Default = false, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Hotkeys] = value; self:SetOverlayVisible(self.Hotkeys, value) end })
+	menu:Toggle({ Name = "Watermark", Default = true, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Watermark] = value; self:SetOverlayVisible(self.Watermark, value) end })
+	menu:Toggle({ Name = "Hotkey List", Default = false, NoSave = true, Callback = function(value) self.OverlayEnabled[self.Hotkeys] = value; self:SetOverlayVisible(self.Hotkeys, value) end })
 	self.FontDropdown = menu:Dropdown({ Name = "Font", Options = FontOrder, Default = FontName or "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
-	menu:Dropdown({ Name = "Text Weight", Options = WeightOrder, Default = BodyWeight.Name, NoSave = true, Callback = function(value) self:SetTextWeight(value) end })
+	self.WeightDropdown = menu:Dropdown({ Name = "Text Weight", Options = WeightOrder, Default = BodyWeight.Name, NoSave = true, Callback = function(value) self:SetTextWeight(value) end })
+
+	local wm = tab:Section({ Name = "Watermark Info", Icon = "cube", Side = 2 })
+	self.WatermarkToggles = {}
+	for _, entry in {
+		{ "brand", "Brand" }, { "user", "Username" }, { "fps", "FPS" }, { "ping", "Ping" }, { "time", "Time" },
+		{ "date", "Date" }, { "players", "Players" }, { "memory", "Memory" }, { "session", "Session Time" },
+		{ "game", "Game Name" }, { "h24", "24-Hour Time" },
+	} do
+		local key = entry[1]
+		self.WatermarkToggles[key] = wm:Toggle({
+			Name = entry[2], Default = self.WatermarkState[key], NoSave = true,
+			Callback = function(value) self:SetWatermarkItem(key, value) end,
+		})
+	end
 
 	local custom = tab:Section({ Name = "Custom Themes", Icon = "cube", Side = 2 })
 	local customName = custom:Textbox({ Placeholder = "Theme name", NoSave = true })
@@ -4579,72 +4616,163 @@ function Window:_buildWatermark(options)
 	title.LayoutOrder = 2
 
 	local infoCard, infoBody = makeCard("PlayerCard", 2, 13, 8)
-	local avatar = new("ImageLabel", {
-		Name = "Avatar", Size = Offset(22, 22), BackgroundTransparency = 0.3, Bg = "Background",
-		Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
-		ScaleType = Enum.ScaleType.Crop, Radius = 99, LayoutOrder = 1, ZIndex = 906,
-	}, infoBody)
-	local avatarStroke = Instance.new("UIStroke")
-	avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
-	bind(avatarStroke, "Color", "Outline")
-	avatarStroke.Parent = avatar
-	local userText = new("TextLabel", {
-		Name = "PlayerName", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
-		Text = player and player.DisplayName or "Player", TextSize = 14, Weight = Enum.FontWeight.Medium, Fg = "Text", ZIndex = 906,
-	}, infoBody)
-	userText.LayoutOrder = 2
-	local function divider(order)
-		local holder = new("Frame", { Name = "Divider", Size = Offset(14, 16), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 906 }, infoBody)
-		local line = new("Frame", { AnchorPoint = Vec2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = Offset(1, 16), Bg = "Gradient", BackgroundTransparency = 0.62, ZIndex = 906 }, holder)
-		local fade = Instance.new("UIGradient")
-		fade.Rotation = 90
-		fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.85) })
-		fade.Parent = line
+	local WATERMARK_ORDER = { "user", "fps", "ping", "time", "date", "players", "memory", "session", "game" }
+	local state = {
+		brand = true, user = true, fps = true, ping = true, time = true, date = false,
+		players = true, memory = false, session = false, game = false, h24 = true,
+	}
+	local items, texts = {}, {}
+
+	local function segment(key, order)
+		local seg = new("Frame", {
+			Name = key, Size = Offset(0, 30), AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 904,
+		}, infoBody)
+		local segLayout = Instance.new("UIListLayout")
+		segLayout.FillDirection = Enum.FillDirection.Horizontal
+		segLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		segLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		segLayout.Padding = UDim.new(0, 8)
+		segLayout.Parent = seg
+		local divider
+		if key ~= "user" then
+			divider = new("Frame", { Name = "Divider", Size = Offset(14, 16), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 906 }, seg)
+			local line = new("Frame", {
+				AnchorPoint = Vec2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = Offset(1, 16),
+				Bg = "Gradient", BackgroundTransparency = 0.62, ZIndex = 906,
+			}, divider)
+			local fade = Instance.new("UIGradient")
+			fade.Rotation = 90
+			fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.85) })
+			fade.Parent = line
+		end
+		items[key] = { Frame = seg, Divider = divider }
+		return seg
 	end
-	divider(3)
-	makeIcon(infoBody, "layout", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 4
-	local fpsText = new("TextLabel", {
-		Name = "Fps", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
-		Text = "0", TextSize = 14, Weight = Enum.FontWeight.Medium, Fg = "Text", ZIndex = 906,
-	}, infoBody)
-	fpsText.LayoutOrder = 5
-	divider(6)
-	makeIcon(infoBody, "globe", 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 7
-	local pingText = new("TextLabel", {
-		Name = "Ping", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
-		Text = "0ms", TextSize = 14, Weight = Enum.FontWeight.Medium, Fg = "Text", ZIndex = 906,
-	}, infoBody)
-	pingText.LayoutOrder = 8
-	divider(9)
-	makeIxaClock(infoBody, 15, 10)
-	local timeText = new("TextLabel", {
-		Name = "Time", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
-		Text = os.date("%H:%M"), TextSize = 14, Weight = Enum.FontWeight.Medium, Fg = "Text", ZIndex = 906,
-	}, infoBody)
-	timeText.LayoutOrder = 11
+	local function statText(seg, key, initial)
+		texts[key] = new("TextLabel", {
+			Name = key .. "Text", AutomaticSize = Enum.AutomaticSize.X, Size = Offset(0, 20), BackgroundTransparency = 1,
+			Text = initial, TextSize = 14, Weight = Enum.FontWeight.Medium, Fg = "Text", ZIndex = 906, LayoutOrder = 3,
+		}, seg)
+	end
+	local function statIcon(seg, name)
+		makeIcon(seg, name, 15, "InactiveText", "Background", { ZIndex = 906 }).Root.LayoutOrder = 2
+	end
+
+	for index, key in WATERMARK_ORDER do
+		local seg = segment(key, index)
+		if key == "user" then
+			local avatar = new("ImageLabel", {
+				Name = "Avatar", Size = Offset(22, 22), BackgroundTransparency = 0.3, Bg = "Background",
+				Image = player and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", player.UserId) or "",
+				ScaleType = Enum.ScaleType.Crop, Radius = 99, LayoutOrder = 1, ZIndex = 906,
+			}, seg)
+			local avatarStroke = Instance.new("UIStroke")
+			avatarStroke.Thickness, avatarStroke.Transparency = 1, 0.35
+			bind(avatarStroke, "Color", "Outline")
+			avatarStroke.Parent = avatar
+			statText(seg, "user", player and player.DisplayName or "Player")
+			texts.user.LayoutOrder = 2
+		elseif key == "fps" then
+			statIcon(seg, "layout"); statText(seg, "fps", "0")
+		elseif key == "ping" then
+			statIcon(seg, "globe"); statText(seg, "ping", "0ms")
+		elseif key == "time" then
+			makeIxaClock(seg, 15, 2); statText(seg, "time", os.date("%H:%M"))
+		elseif key == "date" then
+			statIcon(seg, "list"); statText(seg, "date", os.date("%d.%m.%Y"))
+		elseif key == "players" then
+			statIcon(seg, "users"); statText(seg, "players", "0/0")
+		elseif key == "memory" then
+			statIcon(seg, "database"); statText(seg, "memory", "0 MB")
+		elseif key == "session" then
+			statIcon(seg, "activity"); statText(seg, "session", "0:00")
+		elseif key == "game" then
+			statIcon(seg, "gamepad-2"); statText(seg, "game", "Game")
+		end
+	end
+
+	local startedAt = os.clock()
+	task.spawn(function()
+		local ok, info = pcall(function() return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId) end)
+		if ok and type(info) == "table" and type(info.Name) == "string" and info.Name ~= "" then
+			local name = info.Name
+			if #name > 26 then name = string.sub(name, 1, 25) .. "…" end
+			if texts.game and texts.game.Parent then setText(texts.game, name) end
+		end
+	end)
 
 	local pingItem, pingChecked = nil, false
+	local statsService = game:GetService("Stats")
 	self.WatermarkClockUpdate = function()
-		if player then userText.Text = player.DisplayName end
-		local okFps, fps = pcall(workspace.GetRealPhysicsFPS, workspace)
-		if okFps and type(fps) == "number" then fpsText.Text = tostring(math.floor(fps + 0.5)) end
-		if not pingChecked then
-			pingChecked = true
-			local ok, item = pcall(function() return game:GetService("Stats").Network.ServerStatsItem["Data Ping"] end)
-			if ok then pingItem = item end
+		if state.user and player then setText(texts.user, player.DisplayName) end
+		if state.fps then
+			local okFps, fps = pcall(workspace.GetRealPhysicsFPS, workspace)
+			if okFps and type(fps) == "number" then setText(texts.fps, tostring(math.floor(fps + 0.5))) end
 		end
-		if pingItem then
-			local okPing, ping = pcall(pingItem.GetValue, pingItem)
-			if okPing and type(ping) == "number" then pingText.Text = tostring(math.floor(ping + 0.5)) .. "ms" end
+		if state.ping then
+			if not pingChecked then
+				pingChecked = true
+				local ok, item = pcall(function() return statsService.Network.ServerStatsItem["Data Ping"] end)
+				if ok then pingItem = item end
+			end
+			if pingItem then
+				local okPing, ping = pcall(pingItem.GetValue, pingItem)
+				if okPing and type(ping) == "number" then setText(texts.ping, tostring(math.floor(ping + 0.5)) .. "ms") end
+			end
 		end
-		timeText.Text = os.date("%H:%M")
+		if state.time then setText(texts.time, os.date(state.h24 and "%H:%M" or "%I:%M %p")) end
+		if state.date then setText(texts.date, os.date("%d.%m.%Y")) end
+		if state.players then
+			setText(texts.players, #Players:GetPlayers() .. "/" .. tostring(Players.MaxPlayers))
+		end
+		if state.memory then
+			local okMem, mem = pcall(statsService.GetTotalMemoryUsageMb, statsService)
+			if okMem and type(mem) == "number" then setText(texts.memory, math.floor(mem + 0.5) .. " MB") end
+		end
+		if state.session then
+			local seconds = math.floor(os.clock() - startedAt)
+			local h, m, sec = math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60
+			setText(texts.session, h > 0 and string.format("%d:%02d:%02d", h, m, sec) or string.format("%d:%02d", m, sec))
+		end
 	end
+	self.WatermarkState, self.WatermarkItems, self.WatermarkOrder = state, items, WATERMARK_ORDER
+	self.WatermarkInfoCard, self.WatermarkBrand = infoCard, brandCard
+	self:_layoutWatermark()
+	pcall(self.WatermarkClockUpdate)
 	self.Watermark = frame
 	self.WatermarkFader = newFader(frame)
 	self.WatermarkParts = { User = userText }
 	self.WatermarkLayout = function() self:_placeOverlays() end
 	table.insert(self.Connections, frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() self:_placeOverlays() end))
 	self:_makeDraggable(frame, frame)
+end
+
+function Window:_layoutWatermark()
+	local state, items = self.WatermarkState, self.WatermarkItems
+	if not state or not items then return end
+	local first, any = true, false
+	for _, key in self.WatermarkOrder do
+		local item = items[key]
+		local on = state[key] == true
+		item.Frame.Visible = on
+		if item.Divider then item.Divider.Visible = on and not first end
+		if on then first, any = false, true end
+	end
+	if self.WatermarkInfoCard then self.WatermarkInfoCard.Visible = any end
+	if self.WatermarkBrand then self.WatermarkBrand.Visible = state.brand == true end
+end
+
+function Window:SetWatermarkItem(key, value, silent)
+	local state = self.WatermarkState
+	if not state or state[key] == nil then return false end
+	value = value == true
+	state[key] = value
+	local toggle = self.WatermarkToggles and self.WatermarkToggles[key]
+	if toggle and toggle.Value ~= value then toggle:Set(value, true) end
+	self:_layoutWatermark()
+	if self.WatermarkClockUpdate then pcall(self.WatermarkClockUpdate) end
+	return true
 end
 
 function Window:_buildHotkeys()
